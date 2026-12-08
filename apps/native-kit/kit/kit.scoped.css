@@ -1,0 +1,462 @@
+/*
+ * native-kit theme styles, scoped to .nk-root — generated from themes.ts, don't edit by hand.
+ * Everything stays inside .nk-root: theme variables, materials and the Tailwind color names.
+ *   @import "tailwindcss/theme.css" theme(reference);
+ *   @import "./kit.scoped.css";
+ *   @scope (.nk-root) { @tailwind utilities source(none); }
+ *   @source "./";
+ * Themes: data-theme="ocean" on the .nk-root element · Materials: data-material="glass" on it
+ */
+
+@custom-variant dark (&:where(.nk-root[data-theme="dark"], .nk-root[data-theme="dark"] *, .nk-root[data-theme="midnight"], .nk-root[data-theme="midnight"] *, .nk-root[data-theme="forest"], .nk-root[data-theme="forest"] *, .nk-root[data-theme="neon"], .nk-root[data-theme="neon"] *));
+
+/* ---------- Themes ---------- */
+.nk-root {
+  color-scheme: light;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #66666f;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #18181b;
+  --aurora-1: #a5b4fc; --aurora-2: #f9a8d4; --aurora-3: #67e8f9;
+  --aurora-opacity: 0.55;
+  --glass-alpha: 55%; --frost-alpha: 78%;
+  --glass-blur: 16px; --frost-blur: 28px;
+  --glass-border: rgba(255,255,255,0.6); --glass-highlight: rgba(255,255,255,0.8); --glass-shadow: rgba(15,23,42,0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  .nk-root:not([data-theme]) {
+    color-scheme: dark;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --success: #15803d;
+    --success-foreground: #ffffff;
+    --warning: #f59e0b;
+    --warning-foreground: #1c1917;
+    --info: #0369a1;
+    --info-foreground: #ffffff;
+    --background: #09090b;
+    --foreground: #fafafa;
+    --card: #111113;
+    --card-foreground: #fafafa;
+    --primary: #fafafa;
+    --primary-foreground: #18181b;
+    --secondary: #27272a;
+    --secondary-foreground: #fafafa;
+    --muted: #27272a;
+    --muted-foreground: #a1a1aa;
+    --accent: #27272a;
+    --accent-foreground: #fafafa;
+    --border: #27272a;
+    --input: #3f3f46;
+    --ring: #d4d4d8;
+    --aurora-1: #6366f1; --aurora-2: #db2777; --aurora-3: #0891b2;
+    --aurora-opacity: 0.45;
+    --glass-alpha: 42%; --frost-alpha: 66%;
+    --glass-blur: 18px; --frost-blur: 30px;
+    --glass-border: rgba(255,255,255,0.12); --glass-highlight: rgba(255,255,255,0.14); --glass-shadow: rgba(0,0,0,0.4);
+  }
+}
+
+.nk-root[data-theme="light"] {
+  color-scheme: light;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #66666f;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #18181b;
+  --aurora-1: #a5b4fc; --aurora-2: #f9a8d4; --aurora-3: #67e8f9;
+  --aurora-opacity: 0.55;
+  --glass-alpha: 55%; --frost-alpha: 78%;
+  --glass-blur: 16px; --frost-blur: 28px;
+  --glass-border: rgba(255,255,255,0.6); --glass-highlight: rgba(255,255,255,0.8); --glass-shadow: rgba(15,23,42,0.12);
+}
+
+.nk-root[data-theme="dark"] {
+  color-scheme: dark;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #111113;
+  --card-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --border: #27272a;
+  --input: #3f3f46;
+  --ring: #d4d4d8;
+  --aurora-1: #6366f1; --aurora-2: #db2777; --aurora-3: #0891b2;
+  --aurora-opacity: 0.45;
+  --glass-alpha: 42%; --frost-alpha: 66%;
+  --glass-blur: 18px; --frost-blur: 30px;
+  --glass-border: rgba(255,255,255,0.12); --glass-highlight: rgba(255,255,255,0.14); --glass-shadow: rgba(0,0,0,0.4);
+}
+
+.nk-root[data-theme="ocean"] {
+  color-scheme: light;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #e0f2fe;
+  --secondary-foreground: #075985;
+  --muted: #f1f5f9;
+  --muted-foreground: #526075;
+  --accent: #dbeafe;
+  --accent-foreground: #1e3a8a;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --aurora-1: #60a5fa; --aurora-2: #22d3ee; --aurora-3: #a78bfa;
+  --aurora-opacity: 0.55;
+  --glass-alpha: 55%; --frost-alpha: 78%;
+  --glass-blur: 16px; --frost-blur: 28px;
+  --glass-border: rgba(255,255,255,0.6); --glass-highlight: rgba(255,255,255,0.8); --glass-shadow: rgba(15,23,42,0.12);
+}
+
+.nk-root[data-theme="midnight"] {
+  color-scheme: dark;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #0b1120;
+  --foreground: #e2e8f0;
+  --card: #111827;
+  --card-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #0b1120;
+  --secondary: #1e293b;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e3a5f;
+  --accent-foreground: #e0f2fe;
+  --border: #1f2a3d;
+  --input: #334155;
+  --ring: #38bdf8;
+  --aurora-1: #0ea5e9; --aurora-2: #6366f1; --aurora-3: #14b8a6;
+  --aurora-opacity: 0.45;
+  --glass-alpha: 42%; --frost-alpha: 66%;
+  --glass-blur: 18px; --frost-blur: 30px;
+  --glass-border: rgba(255,255,255,0.12); --glass-highlight: rgba(255,255,255,0.14); --glass-shadow: rgba(0,0,0,0.4);
+}
+
+.nk-root[data-theme="rose"] {
+  color-scheme: light;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #fff7f9;
+  --foreground: #3b0a1a;
+  --card: #ffffff;
+  --card-foreground: #3b0a1a;
+  --primary: #e11d48;
+  --primary-foreground: #ffffff;
+  --secondary: #ffe4e6;
+  --secondary-foreground: #9f1239;
+  --muted: #fdf2f4;
+  --muted-foreground: #8f5a68;
+  --accent: #fce7f3;
+  --accent-foreground: #9d174d;
+  --border: #fbcfe8;
+  --input: #f9a8d4;
+  --ring: #e11d48;
+  --aurora-1: #fb7185; --aurora-2: #f0abfc; --aurora-3: #fdba74;
+  --aurora-opacity: 0.55;
+  --glass-alpha: 55%; --frost-alpha: 78%;
+  --glass-blur: 16px; --frost-blur: 28px;
+  --glass-border: rgba(255,255,255,0.6); --glass-highlight: rgba(255,255,255,0.8); --glass-shadow: rgba(15,23,42,0.12);
+}
+
+.nk-root[data-theme="forest"] {
+  color-scheme: dark;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #0f1a14;
+  --foreground: #e7f5ec;
+  --card: #14231a;
+  --card-foreground: #e7f5ec;
+  --primary: #22c55e;
+  --primary-foreground: #052e16;
+  --secondary: #1c3324;
+  --secondary-foreground: #d1fae5;
+  --muted: #1a2b20;
+  --muted-foreground: #8fb39c;
+  --accent: #234231;
+  --accent-foreground: #d1fae5;
+  --border: #22382a;
+  --input: #2f4a38;
+  --ring: #22c55e;
+  --aurora-1: #22c55e; --aurora-2: #14b8a6; --aurora-3: #a3e635;
+  --aurora-opacity: 0.45;
+  --glass-alpha: 42%; --frost-alpha: 66%;
+  --glass-blur: 18px; --frost-blur: 30px;
+  --glass-border: rgba(255,255,255,0.12); --glass-highlight: rgba(255,255,255,0.14); --glass-shadow: rgba(0,0,0,0.4);
+}
+
+.nk-root[data-theme="sunset"] {
+  color-scheme: light;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #fffbf5;
+  --foreground: #431407;
+  --card: #ffffff;
+  --card-foreground: #431407;
+  --primary: #c2410c;
+  --primary-foreground: #ffffff;
+  --secondary: #fde68a;
+  --secondary-foreground: #78350f;
+  --muted: #fef3e2;
+  --muted-foreground: #8a5a3c;
+  --accent: #fed7aa;
+  --accent-foreground: #7c2d12;
+  --border: #fde3c7;
+  --input: #fbcfa0;
+  --ring: #c2410c;
+  --aurora-1: #fb923c; --aurora-2: #f472b6; --aurora-3: #facc15;
+  --aurora-opacity: 0.55;
+  --glass-alpha: 55%; --frost-alpha: 78%;
+  --glass-blur: 16px; --frost-blur: 28px;
+  --glass-border: rgba(255,255,255,0.6); --glass-highlight: rgba(255,255,255,0.8); --glass-shadow: rgba(15,23,42,0.12);
+}
+
+.nk-root[data-theme="neon"] {
+  color-scheme: dark;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1917;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --background: #12071f;
+  --foreground: #f5e8ff;
+  --card: #1b0d2e;
+  --card-foreground: #f5e8ff;
+  --primary: #e879f9;
+  --primary-foreground: #2e0a3a;
+  --secondary: #2a1546;
+  --secondary-foreground: #f5e8ff;
+  --muted: #221238;
+  --muted-foreground: #b79ccf;
+  --accent: #22d3ee;
+  --accent-foreground: #082f36;
+  --border: #33204d;
+  --input: #4a2f6b;
+  --ring: #e879f9;
+  --aurora-1: #e879f9; --aurora-2: #22d3ee; --aurora-3: #8b5cf6;
+  --aurora-opacity: 0.45;
+  --glass-alpha: 42%; --frost-alpha: 66%;
+  --glass-blur: 18px; --frost-blur: 30px;
+  --glass-border: rgba(255,255,255,0.12); --glass-highlight: rgba(255,255,255,0.14); --glass-shadow: rgba(0,0,0,0.4);
+}
+
+/* ---------- Materials ---------- */
+.nk-root, .nk-root .material-solid {
+  --surface-bg: var(--card);
+  --surface-border: var(--border);
+  --surface-filter: none;
+  --surface-highlight: transparent;
+  --surface-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  --control-bg: var(--background);
+  --muted-bg: var(--muted);
+  --control-filter: none;
+}
+.nk-root[data-material="glass"], .nk-root .material-glass {
+  --surface-bg: color-mix(in srgb, var(--card) var(--glass-alpha), transparent);
+  --surface-border: var(--glass-border);
+  --surface-filter: blur(var(--glass-blur)) saturate(170%);
+  --surface-highlight: var(--glass-highlight);
+  --surface-shadow: 0 8px 32px -6px var(--glass-shadow);
+  --control-bg: color-mix(in srgb, var(--background) 45%, transparent);
+  --muted-bg: color-mix(in srgb, var(--muted) 55%, transparent);
+  --control-filter: blur(10px) saturate(150%);
+}
+.nk-root[data-material="frosted"], .nk-root .material-frosted {
+  --surface-bg: color-mix(in srgb, var(--card) var(--frost-alpha), transparent);
+  --surface-border: var(--glass-border);
+  --surface-filter: blur(var(--frost-blur)) saturate(180%);
+  --surface-highlight: var(--glass-highlight);
+  --surface-shadow: 0 12px 40px -8px var(--glass-shadow);
+  --control-bg: color-mix(in srgb, var(--background) 65%, transparent);
+  --muted-bg: color-mix(in srgb, var(--muted) 72%, transparent);
+  --control-filter: blur(14px) saturate(160%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nk-root[data-material="glass"], .nk-root .material-glass, .nk-root[data-material="frosted"], .nk-root .material-frosted {
+    --surface-bg: color-mix(in srgb, var(--card) 94%, transparent);
+    --control-bg: var(--background);
+    --muted-bg: var(--muted);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nk-root[data-material="glass"], .nk-root .material-glass, .nk-root[data-material="frosted"], .nk-root .material-frosted {
+    --surface-bg: var(--card);
+    --surface-filter: none;
+    --control-bg: var(--background);
+    --muted-bg: var(--muted);
+    --control-filter: none;
+  }
+}
+
+@utility surface {
+  background-color: var(--surface-bg);
+  border-color: var(--surface-border);
+  -webkit-backdrop-filter: var(--surface-filter);
+  backdrop-filter: var(--surface-filter);
+  box-shadow: inset 0 1px 0 0 var(--surface-highlight), var(--surface-shadow);
+}
+@utility surface-control {
+  background-color: var(--control-bg);
+  -webkit-backdrop-filter: var(--control-filter);
+  backdrop-filter: var(--control-filter);
+}
+@utility surface-muted {
+  background-color: var(--muted-bg);
+  -webkit-backdrop-filter: var(--control-filter);
+  backdrop-filter: var(--control-filter);
+}
+
+/* Tailwind names, inlined into the utilities so nothing is written to :root */
+@theme inline reference {
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-aurora-1: var(--aurora-1);
+  --color-aurora-2: var(--aurora-2);
+  --color-aurora-3: var(--aurora-3);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --animate-toast-in: nk-toast-in 180ms ease-out;
+  --animate-aurora-1: nk-aurora-1 26s ease-in-out infinite alternate;
+  --animate-aurora-2: nk-aurora-2 32s ease-in-out infinite alternate;
+  --animate-aurora-3: nk-aurora-3 38s ease-in-out infinite alternate;
+}
+@keyframes nk-toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nk-aurora-1 {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(22%, 14%, 0) scale(1.18); }
+}
+@keyframes nk-aurora-2 {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to { transform: translate3d(-18%, 20%, 0) scale(0.92); }
+}
+@keyframes nk-aurora-3 {
+  from { transform: translate3d(0, 0, 0) scale(0.95); }
+  to { transform: translate3d(12%, -22%, 0) scale(1.15); }
+}
+
+:where(.nk-root, .nk-root *, .nk-root ::before, .nk-root ::after, .nk-root ::backdrop) {
+  border-color: var(--border);
+}
+.nk-root {
+  background-color: var(--background);
+  color: var(--foreground);
+}

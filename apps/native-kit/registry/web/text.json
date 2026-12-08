@@ -1,0 +1,18 @@
+{
+  "name": "text",
+  "kind": "component",
+  "title": "Text",
+  "description": "Typography presets: headings, paragraph, lead, muted and more.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "text.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  h1: { tag: \"h1\", cls: \"scroll-m-20 text-4xl font-bold tracking-tight text-foreground\" },\n  h2: { tag: \"h2\", cls: \"scroll-m-20 text-2xl font-semibold tracking-tight text-foreground\" },\n  h3: { tag: \"h3\", cls: \"scroll-m-20 text-xl font-semibold text-foreground\" },\n  h4: { tag: \"h4\", cls: \"scroll-m-20 text-lg font-semibold text-foreground\" },\n  p: { tag: \"p\", cls: \"leading-7 text-foreground\" },\n  lead: { tag: \"p\", cls: \"text-xl text-muted-foreground\" },\n  large: { tag: \"div\", cls: \"text-lg font-semibold text-foreground\" },\n  small: { tag: \"small\", cls: \"text-sm font-medium leading-none text-foreground\" },\n  muted: { tag: \"p\", cls: \"text-sm text-muted-foreground\" },\n} as const;\n\nexport type TextVariant = keyof typeof variants;\n\nexport type TextProps = React.HTMLAttributes<HTMLElement> & {\n  variant?: TextVariant;\n  /** Render a different element, e.g. as=\"span\". */\n  as?: React.ElementType;\n};\n\nexport function Text({ variant = \"p\", as, className, ...props }: TextProps) {\n  const v = variants[variant];\n  const Tag = (as ?? v.tag) as React.ElementType;\n  return <Tag data-slot=\"text\" className={cn(v.cls, className)} {...props} />;\n}\n"
+    }
+  ]
+}

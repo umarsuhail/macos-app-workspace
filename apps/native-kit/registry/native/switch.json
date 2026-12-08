@@ -1,0 +1,18 @@
+{
+  "name": "switch",
+  "kind": "component",
+  "title": "Switch",
+  "description": "An on/off toggle.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "switch.tsx",
+      "type": "component",
+      "content": "import React, { useEffect, useRef, useState } from \"react\";\nimport { Animated, Pressable } from \"react-native\";\nimport { useTheme } from \"./theme\";\nimport { cn } from \"./utils\";\n\nexport type SwitchProps = {\n  checked?: boolean;\n  defaultChecked?: boolean;\n  onCheckedChange?: (checked: boolean) => void;\n  disabled?: boolean;\n  accessibilityLabel?: string;\n  className?: string;\n};\n\nconst TRACK_W = 44;\nconst TRACK_H = 24;\nconst THUMB = 20;\n\nexport function Switch({\n  checked,\n  defaultChecked = false,\n  onCheckedChange,\n  disabled,\n  accessibilityLabel,\n  className,\n}: SwitchProps) {\n  const { colors } = useTheme();\n  const [inner, setInner] = useState(defaultChecked);\n  const on = checked ?? inner;\n  const anim = useRef(new Animated.Value(on ? 1 : 0)).current;\n\n  useEffect(() => {\n    Animated.timing(anim, { toValue: on ? 1 : 0, duration: 150, useNativeDriver: false }).start();\n  }, [on, anim]);\n\n  const toggle = () => {\n    if (checked === undefined) setInner(!on);\n    onCheckedChange?.(!on);\n  };\n\n  // Animated colors need real values, so the track reads hex from the active theme.\n  return (\n    <Pressable\n      accessibilityRole=\"switch\"\n      accessibilityLabel={accessibilityLabel}\n      accessibilityState={{ checked: on, disabled: !!disabled }}\n      disabled={disabled}\n      onPress={toggle}\n      hitSlop={8}\n      className={cn(disabled && \"opacity-50\", className)}\n    >\n      <Animated.View\n        style={{\n          width: TRACK_W,\n          height: TRACK_H,\n          borderRadius: TRACK_H / 2,\n          justifyContent: \"center\",\n          backgroundColor: anim.interpolate({\n            inputRange: [0, 1],\n            outputRange: [colors.input, colors.primary],\n          }),\n        }}\n      >\n        <Animated.View\n          style={{\n            width: THUMB,\n            height: THUMB,\n            borderRadius: THUMB / 2,\n            backgroundColor: colors.background,\n            elevation: 2,\n            shadowColor: \"#000\",\n            shadowOpacity: 0.15,\n            shadowRadius: 2,\n            shadowOffset: { width: 0, height: 1 },\n            transform: [\n              { translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [2, TRACK_W - THUMB - 2] }) },\n            ],\n          }}\n        />\n      </Animated.View>\n    </Pressable>\n  );\n}\n"
+    }
+  ]
+}

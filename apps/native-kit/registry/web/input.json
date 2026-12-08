@@ -1,0 +1,18 @@
+{
+  "name": "input",
+  "kind": "component",
+  "title": "Input",
+  "description": "Text field with focus ring and error state. On mobile, multiline makes it a textarea.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "input.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type InputProps = React.ComponentProps<\"input\"> & {\n  /** Shows a red border and sets aria-invalid. */\n  error?: boolean;\n};\n\nexport function Input({ className, error, type = \"text\", ...props }: InputProps) {\n  return (\n    <input\n      data-slot=\"input\"\n      type={type}\n      aria-invalid={error || props[\"aria-invalid\"] || undefined}\n      className={cn(\n        \"flex h-10 w-full min-w-0 surface-control rounded-md border border-input px-3 py-2 text-base text-foreground md:text-sm\",\n        \"placeholder:text-muted-foreground file:border-0 file:bg-transparent file:text-sm file:font-medium\",\n        \"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background\",\n        \"disabled:cursor-not-allowed disabled:opacity-50\",\n        \"aria-invalid:border-destructive aria-invalid:ring-destructive\",\n        className\n      )}\n      {...props}\n    />\n  );\n}\n"
+    }
+  ]
+}

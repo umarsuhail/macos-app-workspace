@@ -15,7 +15,6 @@
 
 # next.js
 /.next/
-/.vinext/
 /out/
 
 # misc
@@ -36,11 +35,16 @@ yarn-error.log*
 
 # typescript
 next-env.d.ts
-/dist/
-/.wrangler/
-# Checkout-local execution profile and tool state; never publish them.
-/.sites-runtime/
 /.agents/
 /.codex/
 /outputs/
 /work/
+/release/
+# The copy `npm run deploy` runs under pm2, including its data.
+/deploy/
+# Local database and uploaded files (see lib/server/data-dir.ts).
+/data/
+# Written by scripts/generate-apps.mjs on every dev, build and install.
+/lib/apps.generated.ts
+/public/app-icons/
+*.tsbuildinfo

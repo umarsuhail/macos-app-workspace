@@ -1,0 +1,74 @@
+/*
+ * Dotmotion keeps its own Nothing-style look rather than the desktop theme.
+ * Everything is scoped to .dm-app: Tailwind utilities are generated only for
+ * this folder and wrapped in @scope, theme tokens are inlined instead of being
+ * written to :root, so nothing here touches the desktop or other apps.
+ */
+@import "tailwindcss/theme.css" theme(reference);
+
+@font-face { font-family: "Dotmotion Doto"; src: url("./fonts/doto-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Dotmotion Grotesk"; src: url("./fonts/space-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Dotmotion Mono"; src: url("./fonts/space-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Dotmotion Mono"; src: url("./fonts/space-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+@theme inline reference {
+  --color-bg: #000000;
+  --color-panel: #0b0b0b;
+  --color-panel-2: #141414;
+  --color-line: #222222;
+  --color-fg: #f2f2f2;
+  --color-muted: #8c8c8c;
+  --color-accent: #d71921;
+  --font-sans: "Dotmotion Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Dotmotion Mono", ui-monospace, monospace;
+  --font-dot: "Dotmotion Doto", "Dotmotion Mono", monospace;
+}
+
+@scope (.dm-app) {
+  @tailwind utilities source(none);
+}
+@source "./components";
+
+.dm-app {
+  /* Scoped utilities only reach descendants, so the root is styled here */
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  background: #000;
+  color: #f2f2f2;
+  color-scheme: dark;
+  font-family: "Dotmotion Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+.dm-app :focus-visible { outline: 2px solid #d71921; outline-offset: 2px; }
+.dm-app ::selection { background: #d71921; color: #fff; }
+.dm-app dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+
+/* Dotted stage background, like a dot-matrix display */
+.dm-dots {
+  background-color: #050505;
+  background-image: radial-gradient(circle at 1px 1px, #1d1d1d 1px, transparent 0);
+  background-size: 14px 14px;
+}
+/* Checkerboard behind transparent previews */
+.dm-checker {
+  background-color: #0e0e0e;
+  background-image: conic-gradient(#181818 25%, transparent 0 50%, #181818 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Range slider: thin track, red fill, white knob */
+.dm-range { --pct: 50%; appearance: none; height: 18px; background: transparent; cursor: pointer; }
+.dm-range::-webkit-slider-runnable-track { height: 3px; border-radius: 99px; background: linear-gradient(to right, #d71921 var(--pct), #2a2a2a var(--pct)); }
+.dm-range::-moz-range-track { height: 3px; border-radius: 99px; background: #2a2a2a; }
+.dm-range::-moz-range-progress { height: 3px; border-radius: 99px; background: #d71921; }
+.dm-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 99px; background: #fff; border: 0; }
+.dm-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 99px; background: #fff; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-app *, .dm-app *::before, .dm-app *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "switch",
+  "kind": "component",
+  "title": "Switch",
+  "description": "An on/off toggle.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "switch.tsx",
+      "type": "component",
+      "content": "\"use client\";\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type SwitchProps = Omit<React.ComponentProps<\"button\">, \"onChange\" | \"value\"> & {\n  checked?: boolean;\n  defaultChecked?: boolean;\n  onCheckedChange?: (checked: boolean) => void;\n  /** With a name, the switch posts \"on\" in a <form> when checked. */\n  name?: string;\n};\n\nexport function Switch({\n  checked,\n  defaultChecked = false,\n  onCheckedChange,\n  disabled,\n  name,\n  className,\n  onClick,\n  ...props\n}: SwitchProps) {\n  const [inner, setInner] = React.useState(defaultChecked);\n  const on = checked ?? inner;\n\n  return (\n    <>\n      <button\n        data-slot=\"switch\"\n        type=\"button\"\n        role=\"switch\"\n        aria-checked={on}\n        data-state={on ? \"checked\" : \"unchecked\"}\n        disabled={disabled}\n        onClick={(e) => {\n          onClick?.(e);\n          if (e.defaultPrevented) return;\n          if (checked === undefined) setInner(!on);\n          onCheckedChange?.(!on);\n        }}\n        className={cn(\n          \"peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors\",\n          \"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background\",\n          \"disabled:cursor-not-allowed disabled:opacity-50\",\n          on ? \"bg-primary\" : \"bg-input\",\n          className\n        )}\n        {...props}\n      >\n        <span\n          className={cn(\n            \"pointer-events-none block size-5 rounded-full bg-background shadow-sm transition-transform\",\n            on ? \"translate-x-5\" : \"translate-x-0\"\n          )}\n        />\n      </button>\n      {name && on ? <input type=\"hidden\" name={name} value=\"on\" /> : null}\n    </>\n  );\n}\n"
+    }
+  ]
+}

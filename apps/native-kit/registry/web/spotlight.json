@@ -1,0 +1,18 @@
+{
+  "name": "spotlight",
+  "kind": "component",
+  "title": "Spotlight",
+  "description": "A soft light that follows the cursor across glass cards (web).",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "spotlight.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * <Spotlight> — a soft light that follows the cursor across whatever it wraps.\n * Made for glass cards:\n *\n *   <Spotlight className=\"rounded-xl\"><Card material=\"glass\">…</Card></Spotlight>\n *\n * Updates a CSS variable on pointer move (no React re-renders), hides on touch\n * screens and for visitors who prefer reduced motion.\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type SpotlightProps = React.ComponentProps<\"div\"> & {\n  /** Radius of the light in px. Default 320. */\n  size?: number;\n  /** How bright, 0–1. Default 0.18. */\n  strength?: number;\n};\n\nexport function Spotlight({ size = 320, strength = 0.18, className, children, onPointerMove, onPointerLeave, ...props }: SpotlightProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n\n  return (\n    <div\n      ref={ref}\n      data-slot=\"spotlight\"\n      onPointerMove={(e) => {\n        onPointerMove?.(e);\n        const el = ref.current;\n        if (!el || e.pointerType === \"touch\") return;\n        const r = el.getBoundingClientRect();\n        el.style.setProperty(\"--spot-x\", `${e.clientX - r.left}px`);\n        el.style.setProperty(\"--spot-y\", `${e.clientY - r.top}px`);\n        el.style.setProperty(\"--spot-o\", \"1\");\n      }}\n      onPointerLeave={(e) => {\n        onPointerLeave?.(e);\n        ref.current?.style.setProperty(\"--spot-o\", \"0\");\n      }}\n      className={cn(\"group/spot relative isolate\", className)}\n      {...props}\n    >\n      {children}\n      <div\n        aria-hidden=\"true\"\n        className=\"pointer-events-none absolute inset-0 z-10 rounded-[inherit] transition-opacity duration-300 motion-reduce:hidden\"\n        style={{\n          opacity: \"var(--spot-o, 0)\",\n          background: `radial-gradient(${size}px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(255 255 255 / ${strength}), transparent 70%)`,\n        }}\n      />\n    </div>\n  );\n}\n"
+    }
+  ]
+}

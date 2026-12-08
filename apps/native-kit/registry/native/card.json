@@ -1,0 +1,18 @@
+{
+  "name": "card",
+  "kind": "component",
+  "title": "Card",
+  "description": "A surface with header, title, description, content and footer.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "card.tsx",
+      "type": "component",
+      "content": "import React from \"react\";\nimport { Text, TextProps, View, ViewProps } from \"react-native\";\nimport { Surface } from \"./surface\";\nimport type { Material } from \"./themes\";\nimport { cn } from \"./utils\";\n\ntype VP = ViewProps & { className?: string };\ntype TP = TextProps & { className?: string };\n\nexport function Card({ className, material, ...props }: VP & { material?: Material }) {\n  return <Surface {...props} material={material} className={cn(\"rounded-xl\", className)} />;\n}\n\nexport function CardHeader({ className, ...props }: VP) {\n  return <View {...props} className={cn(\"gap-1.5 p-5\", className)} />;\n}\n\nexport function CardTitle({ className, ...props }: TP) {\n  return (\n    <Text\n      accessibilityRole=\"header\"\n      {...props}\n      className={cn(\"text-lg font-semibold text-card-foreground\", className)}\n    />\n  );\n}\n\nexport function CardDescription({ className, ...props }: TP) {\n  return <Text {...props} className={cn(\"text-sm leading-5 text-muted-foreground\", className)} />;\n}\n\nexport function CardContent({ className, ...props }: VP) {\n  return <View {...props} className={cn(\"px-5 pb-5\", className)} />;\n}\n\nexport function CardFooter({ className, ...props }: VP) {\n  return <View {...props} className={cn(\"flex-row items-center gap-2 px-5 pb-5\", className)} />;\n}\n"
+    }
+  ]
+}

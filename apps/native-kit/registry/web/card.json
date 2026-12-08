@@ -1,0 +1,18 @@
+{
+  "name": "card",
+  "kind": "component",
+  "title": "Card",
+  "description": "A surface with header, title, description, content and footer.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "card.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { materialClass } from \"./material\";\nimport type { Material } from \"./themes\";\nimport { cn } from \"./utils\";\n\nexport type CardProps = React.ComponentProps<\"div\"> & {\n  /** Override the app's material for this card: \"solid\", \"glass\" or \"frosted\". */\n  material?: Material;\n};\n\nexport function Card({ className, material, ...props }: CardProps) {\n  return (\n    <div\n      data-slot=\"card\"\n      className={cn(\"surface rounded-xl border text-card-foreground\", materialClass(material), className)}\n      {...props}\n    />\n  );\n}\n\nexport function CardHeader({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card-header\" className={cn(\"flex flex-col gap-1.5 p-6\", className)} {...props} />;\n}\n\nexport function CardTitle({ className, ...props }: React.ComponentProps<\"h3\">) {\n  return <h3 data-slot=\"card-title\" className={cn(\"text-lg font-semibold leading-none\", className)} {...props} />;\n}\n\nexport function CardDescription({ className, ...props }: React.ComponentProps<\"p\">) {\n  return <p data-slot=\"card-description\" className={cn(\"text-sm text-muted-foreground\", className)} {...props} />;\n}\n\nexport function CardContent({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card-content\" className={cn(\"px-6 pb-6\", className)} {...props} />;\n}\n\nexport function CardFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card-footer\" className={cn(\"flex items-center gap-2 px-6 pb-6\", className)} {...props} />;\n}\n"
+    }
+  ]
+}

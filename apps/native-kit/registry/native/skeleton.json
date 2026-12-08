@@ -1,0 +1,18 @@
+{
+  "name": "skeleton",
+  "kind": "component",
+  "title": "Skeleton",
+  "description": "A pulsing placeholder while content loads.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "skeleton.tsx",
+      "type": "component",
+      "content": "import React, { useEffect, useRef } from \"react\";\nimport { Animated, View } from \"react-native\";\nimport { cn } from \"./utils\";\n\n/** Pulsing placeholder. Size it with classes: <Skeleton className=\"h-4 w-32\" /> */\nexport function Skeleton({ className }: { className?: string }) {\n  const opacity = useRef(new Animated.Value(1)).current;\n\n  useEffect(() => {\n    const loop = Animated.loop(\n      Animated.sequence([\n        Animated.timing(opacity, { toValue: 0.5, duration: 800, useNativeDriver: true }),\n        Animated.timing(opacity, { toValue: 1, duration: 800, useNativeDriver: true }),\n      ])\n    );\n    loop.start();\n    return () => loop.stop();\n  }, [opacity]);\n\n  // The pulse lives on an Animated wrapper; the classes go on a plain View inside.\n  return (\n    <Animated.View\n      accessibilityElementsHidden\n      importantForAccessibility=\"no-hide-descendants\"\n      style={{ opacity }}\n    >\n      <View className={cn(\"rounded-md bg-muted\", className)} />\n    </Animated.View>\n  );\n}\n"
+    }
+  ]
+}

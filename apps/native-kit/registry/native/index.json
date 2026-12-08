@@ -1,0 +1,240 @@
+{
+  "platform": "native",
+  "items": [
+    {
+      "name": "core",
+      "kind": "component",
+      "title": "Core",
+      "description": "Themes, materials (solid/glass/frosted), ThemeProvider and the cn() helper. Installed automatically.",
+      "registryDependencies": []
+    },
+    {
+      "name": "button",
+      "kind": "component",
+      "title": "Button",
+      "description": "Eight variants, four sizes and a loading state.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "card",
+      "kind": "component",
+      "title": "Card",
+      "description": "A surface with header, title, description, content and footer.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "input",
+      "kind": "component",
+      "title": "Input",
+      "description": "Text field with focus ring and error state. On mobile, multiline makes it a textarea.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "label",
+      "kind": "component",
+      "title": "Label",
+      "description": "Accessible label for form fields.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "text",
+      "kind": "component",
+      "title": "Text",
+      "description": "Typography presets: headings, paragraph, lead, muted and more.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "badge",
+      "kind": "component",
+      "title": "Badge",
+      "description": "Small status label in eight colors.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "separator",
+      "kind": "component",
+      "title": "Separator",
+      "description": "A thin horizontal or vertical line.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "avatar",
+      "kind": "component",
+      "title": "Avatar",
+      "description": "Round picture with initials when there's no image.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "alert",
+      "kind": "component",
+      "title": "Alert",
+      "description": "A callout for info, success, warnings and errors.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "switch",
+      "kind": "component",
+      "title": "Switch",
+      "description": "An on/off toggle.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "checkbox",
+      "kind": "component",
+      "title": "Checkbox",
+      "description": "A checkbox with an optional label.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "dialog",
+      "kind": "component",
+      "title": "Dialog",
+      "description": "A modal window for confirmations and short forms.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "tabs",
+      "kind": "component",
+      "title": "Tabs",
+      "description": "Switch between panels of content.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "skeleton",
+      "kind": "component",
+      "title": "Skeleton",
+      "description": "A pulsing placeholder while content loads.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "toast",
+      "kind": "component",
+      "title": "Toast",
+      "description": "Short messages that pop up and disappear.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "theme-picker",
+      "kind": "component",
+      "title": "Theme Picker",
+      "description": "Swatches (and on web a dropdown) to switch themes.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "aurora",
+      "kind": "component",
+      "title": "Aurora",
+      "description": "A slow-moving, theme-colored background for glass to blur. On mobile it comes with GlassScreen, which makes blur work on Android.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "demo",
+      "kind": "component",
+      "title": "Demo screen",
+      "description": "A mobile screen showing every component.",
+      "registryDependencies": [
+        "text",
+        "button",
+        "card",
+        "input",
+        "label",
+        "badge",
+        "separator",
+        "avatar",
+        "alert",
+        "switch",
+        "checkbox",
+        "dialog",
+        "tabs",
+        "skeleton",
+        "toast",
+        "theme-picker",
+        "aurora"
+      ]
+    },
+    {
+      "name": "login-screen",
+      "kind": "template",
+      "title": "Glass login screen",
+      "description": "A mobile sign-in screen with a glass card over an aurora.",
+      "registryDependencies": [
+        "aurora",
+        "button",
+        "card",
+        "checkbox",
+        "input",
+        "label",
+        "separator",
+        "text"
+      ]
+    },
+    {
+      "name": "home-screen",
+      "kind": "template",
+      "title": "Glass home screen",
+      "description": "Greeting, highlight card, stats, quick actions and an activity feed.",
+      "registryDependencies": [
+        "aurora",
+        "avatar",
+        "badge",
+        "button",
+        "card",
+        "separator",
+        "tabs",
+        "text",
+        "toast"
+      ]
+    },
+    {
+      "name": "settings-screen",
+      "kind": "template",
+      "title": "Glass settings screen",
+      "description": "Profile, notification switches, theme and material pickers, sign out.",
+      "registryDependencies": [
+        "aurora",
+        "avatar",
+        "button",
+        "card",
+        "dialog",
+        "separator",
+        "switch",
+        "text",
+        "theme-picker"
+      ]
+    }
+  ]
+}

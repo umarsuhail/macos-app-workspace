@@ -1,0 +1,18 @@
+{
+  "name": "separator",
+  "kind": "component",
+  "title": "Separator",
+  "description": "A thin horizontal or vertical line.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "separator.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type SeparatorProps = React.ComponentProps<\"div\"> & {\n  orientation?: \"horizontal\" | \"vertical\";\n  /** Purely visual (default) — hidden from screen readers. */\n  decorative?: boolean;\n};\n\nexport function Separator({ className, orientation = \"horizontal\", decorative = true, ...props }: SeparatorProps) {\n  return (\n    <div\n      data-slot=\"separator\"\n      role={decorative ? \"none\" : \"separator\"}\n      aria-orientation={decorative ? undefined : orientation}\n      className={cn(\n        \"shrink-0 bg-border\",\n        orientation === \"horizontal\" ? \"h-px w-full\" : \"w-px self-stretch\",\n        className\n      )}\n      {...props}\n    />\n  );\n}\n"
+    }
+  ]
+}

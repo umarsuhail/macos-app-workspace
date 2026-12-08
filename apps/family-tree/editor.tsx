@@ -17,8 +17,8 @@ export default function FamilyTreeEditor() {
   const [map, setMap] = useState<FamilyMap>(initialMap);
   const mapRef = useRef(map);
   const [loaded, setLoaded] = useState(false);
-  const [family, setFamily] = useState<string | null>("Nielsen");
-  const [selected, setSelected] = useState<string | null>("martha");
+  const [family, setFamily] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState(true);
@@ -44,18 +44,18 @@ export default function FamilyTreeEditor() {
   const matches = query.trim() ? map.people.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase())) : [];
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(MAP_KEY);
-      const next = raw ? validateMap(JSON.parse(raw)) : initialMap();
-      if (!raw) {
-        try { const old = JSON.parse(localStorage.getItem("winden-family-portraits-v1") ?? "{}"); next.portraits = validateMap({ ...next, portraits: old }).portraits; } catch { /* Keep the editable map usable if old portrait storage is damaged. */ }
-      }
-      mapRef.current = next; setMap(next);
-      if (!next.people.some(p => p.family === "Nielsen")) setFamily(null);
-      if (!next.people.some(p => p.id === "martha")) setSelected(null);
-    } catch { setSaved(false); setNotice("Saved data could not be read. The starter map is shown; export it before replacing your saved map."); }
-    setLoaded(true);
-    return () => { uploadSequence.current++; };
+    const restore = () => {
+      try {
+        const raw = localStorage.getItem(MAP_KEY);
+        const next = raw ? validateMap(JSON.parse(raw)) : initialMap();
+        mapRef.current = next; setMap(next);
+      } catch { setSaved(false); setNotice("Saved data could not be read, so a blank map is shown. Your next change will replace the saved map."); }
+      setLoaded(true);
+    };
+    restore();
+    // Unmounting cancels any portrait still being processed.
+    const uploads = uploadSequence;
+    return () => { uploads.current++; };
   }, []);
 
   function persist(next: FamilyMap, message: string) {
@@ -140,7 +140,7 @@ export default function FamilyTreeEditor() {
   }
 
   return <div className="family-tree-app ft-editor">
-    <header className="ft-header"><div><p className="ft-eyebrow"><Workflow size={13} /> RELATIONAL ATLAS <span>/</span> FAMILY TREE</p><h1>Everything is connected.</h1><p className="ft-intro">Build the connections. Tell the whole story.</p></div>
+    <header className="ft-header"><div><p className="ft-eyebrow"><Workflow size={13} /> RELATIONAL ATLAS <span>/</span> FAMILY TREE</p><h1>Everything is connected.</h1></div>
       <div className="ft-search-wrap"><label className="ft-search"><Search size={15} /><input aria-label="Search characters" placeholder="Find a person…" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === "Escape") setQuery(""); if (e.key === "Enter" && matches[0]) choosePerson(matches[0].id, true); }} />{query && <button aria-label="Clear search" onClick={() => setQuery("")}><X size={13} /></button>}</label>
         {query.trim() && <div className="ft-search-results">{matches.length ? matches.map(p => <button key={p.id} onClick={() => choosePerson(p.id, true)}>{p.name}<ArrowUpRight size={13} /></button>) : <p>No characters found.</p>}</div>}
       </div>

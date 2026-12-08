@@ -6,13 +6,13 @@ import { connectionError, relationNames, type Connection, type FamilyMap, type M
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
-  return <dialog ref={ref} className="ft-dialog" aria-label={title} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+  return <dialog ref={ref} className="ft-dialog" aria-label={title} onCancel={e => { e.preventDefault(); close(); }}>
     <div className="ft-dialog-inner"><header><h2>{title}</h2><button type="button" aria-label="Close dialog" onClick={close}><X size={17} /></button></header>{children}</div>
   </dialog>;
 }
 
 export function PersonForm({ person, family, families, save, close }: { person?: Member; family: string; families: string[]; save: (p: Member) => void; close: () => void }) {
-  const [draft, setDraft] = useState<Member>(person ?? { id: crypto.randomUUID(), name: "", family, generation: 1, description: "", role: "" });
+  const [draft, setDraft] = useState<Member>(person ?? { id: crypto.randomUUID(), name: "", family, generation: families.length ? 1 : 0, description: "", role: "" });
   const [error, setError] = useState("");
   return <Modal title={person ? "Edit person" : "Add person"} close={close}><form onSubmit={e => { e.preventDefault(); if (!draft.name.trim() || !draft.family.trim()) { setError("Enter a name and family."); return; } save({ ...draft, name: draft.name.trim(), family: draft.family.trim(), description: draft.description.trim() }); }}>
     <label>Name<input aria-label="Name" autoFocus required maxLength={50} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>

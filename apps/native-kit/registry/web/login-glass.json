@@ -1,0 +1,24 @@
+{
+  "name": "login-glass",
+  "kind": "template",
+  "title": "Glass login",
+  "description": "A sign-in page: glass card over an aurora, with passkey and magic-link options.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "aurora",
+    "button",
+    "card",
+    "checkbox",
+    "input",
+    "label",
+    "separator"
+  ],
+  "files": [
+    {
+      "path": "login-glass.tsx",
+      "type": "template",
+      "content": "/**\n * Glass sign-in page. Works as a Server Component.\n *\n *   // app/login/page.tsx\n *   import { LoginGlass } from \"@/components/templates/login-glass\";\n *   export default function Page() {\n *     return <LoginGlass action={signIn} />;   // signIn: your server action\n *   }\n */\nimport { Aurora } from \"../ui/aurora\";\nimport { Button } from \"../ui/button\";\nimport { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from \"../ui/card\";\nimport { Checkbox } from \"../ui/checkbox\";\nimport { Input } from \"../ui/input\";\nimport { Label } from \"../ui/label\";\nimport { Separator } from \"../ui/separator\";\nimport { materialClass } from \"../ui/material\";\nimport type { Material } from \"../ui/themes\";\nimport { cn } from \"../ui/utils\";\n\nexport type LoginGlassProps = {\n  /** A server action or URL that receives email, password and remember. */\n  action?: string | ((formData: FormData) => void | Promise<void>);\n  /** \"solid\" | \"glass\" | \"frosted\". Default \"glass\". */\n  material?: Material;\n  className?: string;\n};\n\nexport function LoginGlass({ action, material = \"glass\", className }: LoginGlassProps) {\n  return (\n    <div className={cn(materialClass(material), \"relative isolate flex min-h-dvh items-center justify-center overflow-hidden p-4\", className)}>\n      <Aurora intensity=\"vivid\" />\n\n      <Card className=\"w-full max-w-sm\">\n        <CardHeader className=\"items-center text-center\">\n          <div className=\"mb-2 grid size-11 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg\">\n            <svg viewBox=\"0 0 24 24\" className=\"size-5\" fill=\"none\" aria-hidden=\"true\">\n              <path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z\" stroke=\"currentColor\" strokeWidth=\"1.8\" strokeLinejoin=\"round\" />\n            </svg>\n          </div>\n          <CardTitle className=\"text-xl\">Welcome back</CardTitle>\n          <CardDescription>Sign in to continue</CardDescription>\n        </CardHeader>\n\n        <form action={action}>\n          <CardContent className=\"grid gap-4\">\n            <div className=\"grid gap-2\">\n              <Label htmlFor=\"login-email\">Email</Label>\n              <Input id=\"login-email\" name=\"email\" type=\"email\" autoComplete=\"email\" placeholder=\"you@example.com\" required />\n            </div>\n            <div className=\"grid gap-2\">\n              <div className=\"flex items-center justify-between\">\n                <Label htmlFor=\"login-password\">Password</Label>\n                <a href=\"#\" className=\"text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline\">\n                  Forgot password?\n                </a>\n              </div>\n              <Input id=\"login-password\" name=\"password\" type=\"password\" autoComplete=\"current-password\" required />\n            </div>\n            <Checkbox name=\"remember\" label=\"Keep me signed in\" />\n            <Button type=\"submit\" className=\"w-full\">Sign in</Button>\n\n            <div className=\"flex items-center gap-3 text-xs text-muted-foreground\">\n              <Separator className=\"flex-1\" />\n              or\n              <Separator className=\"flex-1\" />\n            </div>\n            <div className=\"grid grid-cols-2 gap-2\">\n              <Button variant=\"glass\">Passkey</Button>\n              <Button variant=\"glass\">Magic link</Button>\n            </div>\n          </CardContent>\n        </form>\n\n        <CardFooter className=\"justify-center text-sm text-muted-foreground\">\n          New here?\n          <a href=\"#\" className=\"ml-1 font-medium text-foreground underline-offset-4 hover:underline\">\n            Create an account\n          </a>\n        </CardFooter>\n      </Card>\n    </div>\n  );\n}\n"
+    }
+  ]
+}

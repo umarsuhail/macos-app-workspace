@@ -1,0 +1,18 @@
+{
+  "name": "badge",
+  "kind": "component",
+  "title": "Badge",
+  "description": "Small status label in eight colors.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "badge.tsx",
+      "type": "component",
+      "content": "import React from \"react\";\nimport { Text, View } from \"react-native\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  default: { box: \"bg-primary\", text: \"text-primary-foreground\" },\n  secondary: { box: \"bg-secondary\", text: \"text-secondary-foreground\" },\n  accent: { box: \"bg-accent\", text: \"text-accent-foreground\" },\n  outline: { box: \"border-border\", text: \"text-foreground\" },\n  destructive: { box: \"bg-destructive\", text: \"text-destructive-foreground\" },\n  success: { box: \"bg-success\", text: \"text-success-foreground\" },\n  warning: { box: \"bg-warning\", text: \"text-warning-foreground\" },\n  info: { box: \"bg-info\", text: \"text-info-foreground\" },\n} as const;\n\nexport type BadgeVariant = keyof typeof variants;\n\nexport type BadgeProps = {\n  variant?: BadgeVariant;\n  children: React.ReactNode;\n  className?: string;\n};\n\nexport function Badge({ variant = \"default\", children, className }: BadgeProps) {\n  const v = variants[variant];\n  return (\n    <View\n      className={cn(\n        \"self-start rounded-full border border-transparent px-2.5 py-0.5\",\n        v.box,\n        className\n      )}\n    >\n      <Text className={cn(\"text-xs font-semibold\", v.text)}>{children}</Text>\n    </View>\n  );\n}\n"
+    }
+  ]
+}

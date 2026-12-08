@@ -408,6 +408,7 @@
 }
 .json-viewer .metrics strong {
   font-size: 21px;
+  margin-top: 8px;
   display: block;
   font-weight: 500;
 }
@@ -562,4 +563,40 @@
   .json-viewer .tabs > div {
     gap: 6px;
   }
+}
+.json-viewer .generator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  padding: 0 0 15px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.json-viewer .generator label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.json-viewer .generator select,
+.json-viewer .generator input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+}
+.json-viewer .generator input {
+  width: 90px;
+}
+.json-viewer .generator button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+}
+.json-viewer .generator button:disabled {
+  opacity: 0.6;
 }

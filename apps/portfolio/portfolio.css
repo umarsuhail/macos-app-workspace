@@ -1,0 +1,113 @@
+/*
+ * Portfolio styles, ported from e:\work\pf\app\globals.css. Everything is
+ * scoped to .pf-root: Tailwind utilities are generated only for this folder
+ * and wrapped in @scope, the same way native-kit does it.
+ */
+@import "tailwindcss/theme.css" theme(reference);
+
+@scope (.pf-root) {
+  @tailwind utilities source(none);
+}
+@source "./";
+
+@font-face {
+  font-family: "Portfolio Urbanist";
+  src: url("./fonts/urbanist-var.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Portfolio Urbanist";
+  src: url("./fonts/urbanist-italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* The window is the "viewport": children size themselves with cqw/cqh, and
+   @min-[40rem]: / @min-[64rem]: stand in for the site's sm: / lg: breakpoints. */
+.pf-root {
+  --background: #020617;
+  --foreground: #e2e8f0;
+  --accent: #7dd3fc;
+  --font-urbanist: "Portfolio Urbanist";
+
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-urbanist), "Segoe UI", Arial, sans-serif;
+  font-size: clamp(1rem, 0.95rem + 0.2cqw, 1.1rem);
+  line-height: 1.65;
+  letter-spacing: 0.005em;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.pf-scroller {
+  position: relative;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pf-root p,
+.pf-root li {
+  text-wrap: pretty;
+}
+
+.pf-root a,
+.pf-root h1,
+.pf-root h2,
+.pf-root h3,
+.pf-root h4,
+.pf-root h5,
+.pf-root h6 {
+  color: var(--accent);
+}
+
+.pf-root h1,
+.pf-root h2,
+.pf-root h3,
+.pf-root h4,
+.pf-root h5,
+.pf-root h6 {
+  font-family: var(--font-urbanist), "Segoe UI", Arial, sans-serif;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.pf-root h1 {
+  font-size: clamp(2rem, 1.5rem + 2.3cqw, 4rem);
+  font-weight: 760;
+}
+
+.pf-root h2 {
+  font-size: clamp(1.6rem, 1.2rem + 1.5cqw, 2.8rem);
+  font-weight: 720;
+}
+
+.pf-root h3 {
+  font-size: clamp(1.3rem, 1.08rem + 1cqw, 2.1rem);
+  font-weight: 680;
+}
+
+.pf-root h4,
+.pf-root h5,
+.pf-root h6 {
+  font-size: clamp(1.08rem, 1rem + 0.45cqw, 1.45rem);
+  font-weight: 640;
+}
+
+.pf-root a {
+  text-underline-offset: 0.16em;
+  text-decoration-thickness: 0.09em;
+  transition: color 160ms ease;
+}

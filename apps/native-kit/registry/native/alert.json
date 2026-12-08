@@ -1,0 +1,18 @@
+{
+  "name": "alert",
+  "kind": "component",
+  "title": "Alert",
+  "description": "A callout for info, success, warnings and errors.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "alert.tsx",
+      "type": "component",
+      "content": "import React from \"react\";\nimport { Text, View } from \"react-native\";\nimport { Surface } from \"./surface\";\nimport { useTheme } from \"./theme\";\nimport { withAlpha, type Material } from \"./themes\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  default: { tint: null, title: \"text-foreground\", body: \"text-muted-foreground\" },\n  destructive: { tint: \"destructive\", title: \"text-destructive\", body: \"text-foreground\" },\n  success: { tint: \"success\", title: \"text-success\", body: \"text-foreground\" },\n  warning: { tint: \"warning\", title: \"text-foreground\", body: \"text-foreground\" },\n  info: { tint: \"info\", title: \"text-info\", body: \"text-foreground\" },\n} as const;\n\nexport type AlertProps = {\n  variant?: keyof typeof variants;\n  title?: string;\n  description?: React.ReactNode;\n  icon?: React.ReactNode;\n  children?: React.ReactNode;\n  material?: Material;\n  className?: string;\n};\n\nexport function Alert({ variant = \"default\", title, description, icon, children, material, className }: AlertProps) {\n  const v = variants[variant];\n  const { colors } = useTheme();\n  const tint = v.tint ? colors[v.tint] : null;\n  return (\n    <Surface\n      accessibilityRole=\"alert\"\n      material={material}\n      className={cn(\"flex-row gap-3 rounded-xl p-4\", className)}\n      style={tint ? { borderColor: withAlpha(tint, 0.6) } : undefined}\n    >\n      {tint ? (\n        <View pointerEvents=\"none\" className=\"absolute inset-0\" style={{ backgroundColor: withAlpha(tint, 0.12) }} />\n      ) : null}\n      {icon ? <View className=\"pt-0.5\">{icon}</View> : null}\n      <View className=\"flex-1 gap-1\">\n        {title ? <Text className={cn(\"text-base font-medium\", v.title)}>{title}</Text> : null}\n        {typeof description === \"string\" ? (\n          <Text className={cn(\"text-sm leading-5\", v.body)}>{description}</Text>\n        ) : (\n          description\n        )}\n        {children}\n      </View>\n    </Surface>\n  );\n}\n"
+    }
+  ]
+}

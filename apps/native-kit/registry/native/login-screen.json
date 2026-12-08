@@ -1,0 +1,25 @@
+{
+  "name": "login-screen",
+  "kind": "template",
+  "title": "Glass login screen",
+  "description": "A mobile sign-in screen with a glass card over an aurora.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "aurora",
+    "button",
+    "card",
+    "checkbox",
+    "input",
+    "label",
+    "separator",
+    "text"
+  ],
+  "files": [
+    {
+      "path": "login-screen.tsx",
+      "type": "template",
+      "content": "/**\n * Glass sign-in screen.\n *\n *   // app/login.tsx (Expo Router)\n *   import { LoginScreen } from \"@/components/templates/login-screen\";\n *   export default function Login() {\n *     return <LoginScreen onSubmit={({ email, password }) => signIn(email, password)} />;\n *   }\n */\nimport React, { useState } from \"react\";\nimport { KeyboardAvoidingView, Platform, ScrollView, View } from \"react-native\";\nimport { GlassScreen } from \"../ui/aurora\";\nimport { Button } from \"../ui/button\";\nimport { Card, CardContent, CardDescription, CardHeader, CardTitle } from \"../ui/card\";\nimport { Checkbox } from \"../ui/checkbox\";\nimport { Input } from \"../ui/input\";\nimport { Label } from \"../ui/label\";\nimport { Separator } from \"../ui/separator\";\nimport { MaterialScope } from \"../ui/surface\";\nimport type { Material } from \"../ui/themes\";\nimport { Text } from \"../ui/text\";\n\nexport type LoginScreenProps = {\n  onSubmit?: (values: { email: string; password: string; remember: boolean }) => void | Promise<void>;\n  /** \"solid\" | \"glass\" | \"frosted\". Default \"glass\". */\n  material?: Material;\n};\n\nexport function LoginScreen({ onSubmit, material = \"glass\" }: LoginScreenProps) {\n  const [email, setEmail] = useState(\"\");\n  const [password, setPassword] = useState(\"\");\n  const [remember, setRemember] = useState(true);\n  const [busy, setBusy] = useState(false);\n\n  const submit = async () => {\n    setBusy(true);\n    try {\n      await onSubmit?.({ email, password, remember });\n    } finally {\n      setBusy(false);\n    }\n  };\n\n  return (\n    <Scope material={material}>\n      <GlassScreen>\n        <KeyboardAvoidingView behavior={Platform.OS === \"ios\" ? \"padding\" : undefined} className=\"flex-1\">\n          <ScrollView contentContainerClassName=\"flex-grow justify-center p-5\" keyboardShouldPersistTaps=\"handled\">\n            <Card>\n              <CardHeader className=\"items-center\">\n                <View className=\"mb-2 h-12 w-12 items-center justify-center rounded-2xl bg-primary\">\n                  <Text className=\"text-lg font-bold text-primary-foreground\">A</Text>\n                </View>\n                <CardTitle className=\"text-xl\">Welcome back</CardTitle>\n                <CardDescription>Sign in to continue</CardDescription>\n              </CardHeader>\n              <CardContent className=\"gap-4\">\n                <View>\n                  <Label>Email</Label>\n                  <Input\n                    value={email}\n                    onChangeText={setEmail}\n                    placeholder=\"you@example.com\"\n                    keyboardType=\"email-address\"\n                    autoCapitalize=\"none\"\n                    autoComplete=\"email\"\n                    textContentType=\"emailAddress\"\n                  />\n                </View>\n                <View>\n                  <Label>Password</Label>\n                  <Input\n                    value={password}\n                    onChangeText={setPassword}\n                    secureTextEntry\n                    autoComplete=\"current-password\"\n                    textContentType=\"password\"\n                  />\n                </View>\n                <Checkbox label=\"Keep me signed in\" checked={remember} onCheckedChange={setRemember} />\n                <Button onPress={submit} loading={busy}>Sign in</Button>\n                <View className=\"flex-row items-center gap-3\">\n                  <Separator className=\"flex-1\" />\n                  <Text variant=\"muted\">or</Text>\n                  <Separator className=\"flex-1\" />\n                </View>\n                <View className=\"flex-row gap-2\">\n                  <Button variant=\"glass\" className=\"flex-1\">Passkey</Button>\n                  <Button variant=\"glass\" className=\"flex-1\">Magic link</Button>\n                </View>\n                <Button variant=\"link\">Create an account</Button>\n              </CardContent>\n            </Card>\n          </ScrollView>\n        </KeyboardAvoidingView>\n      </GlassScreen>\n    </Scope>\n  );\n}\n\nfunction Scope({ material, children }: { material?: Material; children: React.ReactNode }) {\n  return material ? <MaterialScope value={material}>{children}</MaterialScope> : <>{children}</>;\n}\n"
+    }
+  ]
+}

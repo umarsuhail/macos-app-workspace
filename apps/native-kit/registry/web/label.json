@@ -1,0 +1,18 @@
+{
+  "name": "label",
+  "kind": "component",
+  "title": "Label",
+  "description": "Accessible label for form fields.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "label.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport function Label({ className, ...props }: React.ComponentProps<\"label\">) {\n  return (\n    <label\n      data-slot=\"label\"\n      className={cn(\n        \"text-sm font-medium leading-none text-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70\",\n        className\n      )}\n      {...props}\n    />\n  );\n}\n"
+    }
+  ]
+}

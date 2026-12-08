@@ -1,0 +1,18 @@
+{
+  "name": "text",
+  "kind": "component",
+  "title": "Text",
+  "description": "Typography presets: headings, paragraph, lead, muted and more.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "text.tsx",
+      "type": "component",
+      "content": "import React from \"react\";\nimport { Text as RNText, TextProps as RNTextProps } from \"react-native\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  h1: \"text-3xl font-bold tracking-tight text-foreground\",\n  h2: \"text-2xl font-semibold tracking-tight text-foreground\",\n  h3: \"text-xl font-semibold text-foreground\",\n  h4: \"text-lg font-semibold text-foreground\",\n  p: \"text-base leading-6 text-foreground\",\n  lead: \"text-lg leading-7 text-muted-foreground\",\n  large: \"text-lg font-semibold text-foreground\",\n  small: \"text-sm font-medium text-foreground\",\n  muted: \"text-sm leading-5 text-muted-foreground\",\n} as const;\n\nexport type TextVariant = keyof typeof variants;\nexport type TextProps = RNTextProps & { variant?: TextVariant; className?: string };\n\nexport function Text({ variant = \"p\", className, ...props }: TextProps) {\n  const heading = variant === \"h1\" || variant === \"h2\" || variant === \"h3\" || variant === \"h4\";\n  return (\n    <RNText\n      accessibilityRole={heading ? \"header\" : undefined}\n      {...props}\n      className={cn(variants[variant], className)}\n    />\n  );\n}\n"
+    }
+  ]
+}

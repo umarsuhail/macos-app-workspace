@@ -1,17 +1,13 @@
-import { households, people, type Person } from "./data";
-
+export type Person = { id: string; name: string; family: string; role: string; description: string };
 export type Member = Person & { generation: number };
 export type Relation = "parent" | "partner" | "sibling" | "custom";
 export type Connection = { id: string; source: string; target: string; type: Relation; label: string };
 export type FamilyMap = { version: 2; title: string; people: Member[]; edges: Connection[]; portraits: Record<string, string> };
-export const MAP_KEY = "winden-family-map-v2";
+export const MAP_KEY = "family-tree-map";
 export const CARD_W = 140, CARD_H = 176;
 export const relationNames: Record<Relation, string> = { parent: "Parent of", partner: "Partner", sibling: "Sibling", custom: "Connection" };
 export function initialMap(): FamilyMap {
-  return { version: 2, title: "Winden · Family connections", people: people.map(p => ({ ...p, generation: p.role === "Parent" ? 0 : 1 })), portraits: {}, edges: Object.values(households).flatMap(h => [
-    { id: `${h.parents[0]}-${h.parents[1]}`, source: h.parents[0], target: h.parents[1], type: "partner" as const, label: "Partner" },
-    ...h.parents.flatMap(source => h.children.map(target => ({ id: `${source}-${target}`, source, target, type: "parent" as const, label: "Parent of" }))),
-  ]) };
+  return { version: 2, title: "Family connections", people: [], edges: [], portraits: {} };
 }
 export function validateMap(value: unknown): FamilyMap {
   const m = value as FamilyMap;
@@ -79,7 +75,7 @@ function wrap(value: string, limit: number) {
   return lines;
 }
 /** Self-contained vector export: includes every family, embedded portraits and an edge register. */
-export function mapSvg(map: FamilyMap) {
+function mapSvg(map: FamilyMap) {
   const layout = layoutMap(map.people);
   const width = Math.max(900, layout.width + 80);
   const rows = map.edges.map(e => ({ e, lines: wrap(`${map.people.find(p => p.id === e.source)?.name} — ${e.label} ${e.type === "parent" ? "→" : "↔"} ${map.people.find(p => p.id === e.target)?.name}`, Math.floor((width - 130) / 8)) }));
@@ -98,7 +94,7 @@ export function mapSvg(map: FamilyMap) {
   const register = rows.map(({ lines }, i) => { const result = text(45, rowY, `${i + 1}.`, 12, "#bca977") + lines.map((line, j) => text(80, rowY + j * 19, line)).join(""); rowY += Math.max(28, lines.length * 19 + 9); return result; }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(map.title)}"><defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#bca977"/></marker></defs><rect width="100%" height="100%" fill="#101510"/><g font-family="Arial, sans-serif">${text(40, 42, map.title, 25)}${text(40, 67, `${map.people.length} people · ${layout.groups.length} families · ${map.edges.length} connections`, 12, "#a6b095")}<g transform="translate(20 90)">${layout.groups.map(g => text(g.x + g.width / 2, 15, g.family, 15, "#c9bc91", "middle")).join("")}${edgeMarkup}${nodes}</g>${text(40, layout.height + 123, "CONNECTION REGISTER · Arrow indicates parent → child; other connections are mutual", 12, "#bca977")}${register}</g></svg>`;
 }
-export function downloadFile(blob: Blob, filename: string) {
+function downloadFile(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);

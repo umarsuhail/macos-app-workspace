@@ -1,0 +1,40 @@
+/*
+ * native-kit uses the kit's own themes, not the desktop's. Everything is scoped
+ * to .nk-root: theme variables live on that element (kit.scoped.css), and
+ * Tailwind utilities are generated only for this folder and wrapped in @scope.
+ */
+@import "tailwindcss/theme.css" theme(reference);
+@import "./kit/kit.scoped.css";
+
+@scope (.nk-root) {
+  @tailwind utilities source(none);
+}
+@source "./";
+
+/* Scoped utilities only reach descendants, so the root is styled here */
+.nk-root {
+  container-type: inline-size;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.nk-root :focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
+.nk-root ::selection { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+
+.nk-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  position: relative;
+}
+/* Sidebar sits beside the content when there's room, over it when there isn't */
+.nk-nav { position: absolute; inset: 0 auto 0 0; width: 240px; }
+@container (width >= 48rem) {
+  .nk-shell { grid-template-columns: 232px minmax(0, 1fr); }
+  .nk-nav { position: static; width: auto; }
+}
+/* Template previews get their own width for their breakpoints */
+.nk-frame { container-type: inline-size; }

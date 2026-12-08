@@ -1,0 +1,18 @@
+{
+  "name": "aurora",
+  "kind": "component",
+  "title": "Aurora",
+  "description": "A slow-moving, theme-colored background for glass to blur. On mobile it comes with GlassScreen, which makes blur work on Android.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "aurora.tsx",
+      "type": "component",
+      "content": "/**\n * <Aurora> — a slow-moving, theme-colored background. It's what glass blurs:\n * put it behind glass surfaces and they come alive.\n *\n *   <div className=\"relative\">\n *     <Aurora />\n *     <Card material=\"glass\">…</Card>\n *   </div>\n *\n * Pure CSS (works as a Server Component), GPU-friendly, and it stops moving\n * when the visitor prefers reduced motion. Colors come from the theme's `aurora`.\n */\nimport { cn } from \"./utils\";\n\nexport type AuroraProps = {\n  /** \"fixed\" covers the whole viewport behind the page. Default \"absolute\" fills the parent. */\n  position?: \"absolute\" | \"fixed\";\n  /** How strong the colors are. Default \"normal\". */\n  intensity?: \"subtle\" | \"normal\" | \"vivid\";\n  className?: string;\n};\n\nconst strength = { subtle: 0.45, normal: 1, vivid: 1.45 };\n\nexport function Aurora({ position = \"absolute\", intensity = \"normal\", className }: AuroraProps) {\n  return (\n    <div\n      aria-hidden=\"true\"\n      data-slot=\"aurora\"\n      className={cn(\"pointer-events-none inset-0 -z-10 overflow-hidden\", position, className)}\n      style={{ opacity: `calc(var(--aurora-opacity) * ${strength[intensity]})` }}\n    >\n      <div className=\"absolute -left-[15%] -top-[25%] h-[70%] w-[60%] rounded-full bg-aurora-1 blur-[90px] animate-aurora-1 motion-reduce:animate-none\" />\n      <div className=\"absolute -right-[15%] top-[5%] h-[65%] w-[55%] rounded-full bg-aurora-2 blur-[90px] animate-aurora-2 motion-reduce:animate-none\" />\n      <div className=\"absolute -bottom-[30%] left-[20%] h-[70%] w-[60%] rounded-full bg-aurora-3 blur-[100px] animate-aurora-3 motion-reduce:animate-none\" />\n    </div>\n  );\n}\n"
+    }
+  ]
+}

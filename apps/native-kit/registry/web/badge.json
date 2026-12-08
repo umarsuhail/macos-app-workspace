@@ -1,0 +1,18 @@
+{
+  "name": "badge",
+  "kind": "component",
+  "title": "Badge",
+  "description": "Small status label in eight colors.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "badge.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  default: \"bg-primary text-primary-foreground\",\n  secondary: \"bg-secondary text-secondary-foreground\",\n  accent: \"bg-accent text-accent-foreground\",\n  outline: \"border-border text-foreground\",\n  destructive: \"bg-destructive text-destructive-foreground\",\n  success: \"bg-success text-success-foreground\",\n  warning: \"bg-warning text-warning-foreground\",\n  info: \"bg-info text-info-foreground\",\n};\n\nexport type BadgeVariant = keyof typeof variants;\n\nexport function Badge({\n  className,\n  variant = \"default\",\n  ...props\n}: React.ComponentProps<\"span\"> & { variant?: BadgeVariant }) {\n  return (\n    <span\n      data-slot=\"badge\"\n      className={cn(\n        \"inline-flex w-fit items-center rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold\",\n        variants[variant],\n        className\n      )}\n      {...props}\n    />\n  );\n}\n"
+    }
+  ]
+}

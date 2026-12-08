@@ -1,0 +1,18 @@
+{
+  "name": "dialog",
+  "kind": "component",
+  "title": "Dialog",
+  "description": "A modal window for confirmations and short forms.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "dialog.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * Dialog built on the browser's native <dialog>: focus trapping, Esc to close\n * and the backdrop come for free, with no extra dependencies.\n */\nimport * as React from \"react\";\nimport { materialClass } from \"./material\";\nimport type { Material } from \"./themes\";\nimport { cn } from \"./utils\";\n\nexport type DialogProps = {\n  open: boolean;\n  onOpenChange: (open: boolean) => void;\n  title?: React.ReactNode;\n  description?: React.ReactNode;\n  children?: React.ReactNode;\n  /** Usually one or two <Button>s. */\n  footer?: React.ReactNode;\n  /** Close with Esc or by clicking outside. Default true. */\n  dismissable?: boolean;\n  material?: Material;\n  className?: string;\n};\n\nexport function Dialog({\n  open,\n  onOpenChange,\n  title,\n  description,\n  children,\n  footer,\n  dismissable = true,\n  material,\n  className,\n}: DialogProps) {\n  const ref = React.useRef<HTMLDialogElement>(null);\n  const titleId = React.useId();\n  const descId = React.useId();\n\n  React.useEffect(() => {\n    const d = ref.current;\n    if (!d) return;\n    if (open && !d.open) d.showModal();\n    if (!open && d.open) d.close();\n  }, [open]);\n\n  return (\n    <dialog\n      ref={ref}\n      data-slot=\"dialog\"\n      aria-labelledby={title ? titleId : undefined}\n      aria-describedby={description ? descId : undefined}\n      onCancel={(e) => {\n        e.preventDefault();\n        if (dismissable) onOpenChange(false);\n      }}\n      onClose={() => {\n        if (open) onOpenChange(false);\n      }}\n      onClick={(e) => {\n        if (dismissable && e.target === e.currentTarget) onOpenChange(false);\n      }}\n      className={cn(\n        \"surface m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border p-0 text-foreground\",\n        \"backdrop:bg-black/45 backdrop:backdrop-blur-sm open:animate-toast-in\",\n        materialClass(material),\n        className\n      )}\n    >\n      <div className=\"grid gap-4 p-6\">\n        {title || description ? (\n          <div className=\"grid gap-1.5\">\n            {title ? (\n              <h2 id={titleId} className=\"text-lg font-semibold leading-none\">\n                {title}\n              </h2>\n            ) : null}\n            {description ? (\n              <p id={descId} className=\"text-sm text-muted-foreground\">\n                {description}\n              </p>\n            ) : null}\n          </div>\n        ) : null}\n        {children}\n        {footer ? <div className=\"flex flex-col-reverse gap-2 sm:flex-row sm:justify-end\">{footer}</div> : null}\n      </div>\n    </dialog>\n  );\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { clock } from "../lib/clock";
+import { decodeScene, encodeScene, useStore } from "../lib/store";
+import { cx, Icons, Section } from "./controls";
+import { ExportDialog } from "./ExportDialog";
+import { LayerSettings, SceneSettings } from "./Inspector";
+import { AddLayer, Effects, Layers, Templates } from "./Sidebar";
+import { Stage, Timeline } from "./Stage";
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-7 grid-cols-3 gap-[3px] p-[5px]" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => (
+          <span key={i} className={cx("rounded-full", i === 4 ? "bg-accent" : "bg-fg")} />
+        ))}
+      </span>
+      <span className="font-dot text-[22px] font-black uppercase leading-none tracking-wide">Dotmotion</span>
+    </div>
+  );
+}
+
+export function Editor() {
+  const scene = useStore((s) => s.scene);
+  const selectedId = useStore((s) => s.selectedId);
+  const setScene = useStore((s) => s.setScene);
+  const setExportOpen = useStore((s) => s.setExportOpen);
+  const playing = useStore((s) => s.playing);
+  const setPlaying = useStore((s) => s.setPlaying);
+  const setPhase = useStore((s) => s.setPhase);
+  const [tab, setTab] = useState<"layer" | "canvas">("layer");
+  const [copied, setCopied] = useState(false);
+  const layer = scene.layers.find((l) => l.id === selectedId) ?? null;
+
+  // Open a shared link (#s=…)
+  useEffect(() => {
+    const m = window.location.hash.match(/^#s=(.+)$/);
+    const s = m && decodeScene(m[1]);
+    if (s) setScene(s);
+  }, [setScene]);
+
+  // Space plays / pauses — only while this window has focus, so other apps keep their keys
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    if (e.code !== "Space" || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable || t.closest("dialog")) return;
+    e.preventDefault();
+    if (playing) setPhase(clock.phase);
+    setPlaying(!playing);
+  };
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Selecting a layer shows its settings
+  const [shownId, setShownId] = useState(layer?.id);
+  if (layer?.id !== shownId) {
+    setShownId(layer?.id);
+    if (layer) setTab("layer");
+  }
+
+  return (
+    <div ref={rootRef} tabIndex={-1} onKeyDown={onKeyDown} className="dm-app">
+      <header className="flex items-center gap-4 border-b border-line px-4 py-3 @xl:px-5">
+        <Logo />
+        <span className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-muted @3xl:inline">Dot-matrix animation builder</span>
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              // Shared links open the app on its own page in the workspace
+              const url = `${location.origin}/apps/dotmotion#s=${encodeScene(scene)}`;
+              try {
+                await navigator.clipboard.writeText(url);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              } catch {}
+            }}
+            className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-line px-3.5 py-2 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg @xl:flex"
+          >
+            {copied ? <Icons.Check /> : <Icons.Link />}
+            {copied ? "Link copied" : "Share link"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="flex cursor-pointer items-center gap-2 rounded-full bg-accent px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-white hover:brightness-110"
+          >
+            <Icons.Download />
+            Export
+          </button>
+        </div>
+      </header>
+
+      <div className="grid min-h-0 grid-cols-1 overflow-y-auto @5xl:grid-cols-[300px_minmax(0,1fr)_320px] @5xl:overflow-hidden">
+        {/* Left: layers + templates */}
+        <aside aria-label="Layers and templates" className="order-2 min-h-0 overflow-y-auto overflow-x-hidden border-line @5xl:order-1 @5xl:border-r">
+          <Section title="Layers">
+            <Layers />
+            <AddLayer />
+          </Section>
+          <Section title="Effects">
+            <Effects />
+          </Section>
+          <Section title="Templates">
+            <Templates />
+          </Section>
+        </aside>
+
+        {/* Center: stage */}
+        <main className="order-1 flex min-h-[420px] flex-col gap-3 p-3 @xl:p-4 @5xl:order-2 @5xl:min-h-0">
+          <Stage />
+          <Timeline />
+        </main>
+
+        {/* Right: inspector */}
+        <aside aria-label="Settings" className="order-3 min-h-0 overflow-y-auto overflow-x-hidden border-line @5xl:border-l">
+          <div role="tablist" aria-label="Settings" className="sticky top-0 z-10 flex gap-1 border-b border-line bg-bg/90 p-2 backdrop-blur">
+            {(["layer", "canvas"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={cx(
+                  "flex-1 cursor-pointer rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider",
+                  tab === t ? "bg-fg text-bg" : "text-muted hover:text-fg"
+                )}
+              >
+                {t === "layer" ? (layer ? layer.name : "Layer") : "Canvas"}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel">
+            {tab === "canvas" ? (
+              <SceneSettings />
+            ) : layer ? (
+              <LayerSettings key={layer.id} layer={layer} />
+            ) : (
+              <p className="p-4 text-sm text-muted">Select a layer to edit it, or add one on the left.</p>
+            )}
+          </div>
+        </aside>
+      </div>
+      <ExportDialog />
+    </div>
+  );
+}

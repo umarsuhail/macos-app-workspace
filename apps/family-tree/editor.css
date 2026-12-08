@@ -3,7 +3,6 @@
 .ft-edit-toolbar button:hover,.ft-person-actions button:hover { background: #bca9771a; }
 .ft-edit-toolbar .ft-export-button { margin-left: auto; background: #bca97720; }
 .ft-editor .ft-header { padding-top: 17px; padding-bottom: 14px; }
-.ft-editor .ft-intro { display: none; }
 .ft-editor .ft-person strong { font-size: 12px; line-height: 1.2; margin-top: 6px; max-width: 100%; overflow-wrap: anywhere; }
 .ft-editor .ft-person small { font-size: 9px; max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .ft-editor .ft-person .ft-portrait { height: 94px; }
@@ -29,7 +28,6 @@
 .ft-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #b7bea5; padding: 20px; text-align: center; z-index: 1; }
 .ft-empty h2 { font: 24px Georgia,serif; margin: 14px 0 0; }
 .ft-empty p { font-size: 11px; }
-.ft-empty button { cursor: pointer; }
 .ft-dialog { padding: 0; width: min(440px,calc(100vw - 32px)); max-height: min(740px,calc(100dvh - 48px)); border: 1px solid #bca97755; border-radius: 10px; background: #182016; color: #e8e7dd; box-shadow: 0 30px 90px #0009; margin: auto; font-family: inherit; scrollbar-width: thin; }
 .ft-dialog::backdrop { background: #020602b5; backdrop-filter: blur(6px); }
 .ft-dialog-inner { padding: 24px; }

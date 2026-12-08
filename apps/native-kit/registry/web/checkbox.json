@@ -1,0 +1,18 @@
+{
+  "name": "checkbox",
+  "kind": "component",
+  "title": "Checkbox",
+  "description": "A checkbox with an optional label.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "checkbox.tsx",
+      "type": "component",
+      "content": "\"use client\";\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type CheckboxProps = Omit<React.ComponentProps<\"input\">, \"type\"> & {\n  /** Optional text to the right; clicking it toggles too. */\n  label?: React.ReactNode;\n  onCheckedChange?: (checked: boolean) => void;\n};\n\n/** A real <input type=\"checkbox\">, so it works in forms and with React Hook Form. */\nexport function Checkbox({ label, className, id, onChange, onCheckedChange, ...props }: CheckboxProps) {\n  const autoId = React.useId();\n  const inputId = id ?? autoId;\n\n  const box = (\n    <span className=\"relative inline-flex size-4 shrink-0\">\n      <input\n        data-slot=\"checkbox\"\n        type=\"checkbox\"\n        id={inputId}\n        onChange={(e) => {\n          onChange?.(e);\n          onCheckedChange?.(e.target.checked);\n        }}\n        className={cn(\n          \"peer size-4 cursor-pointer appearance-none rounded-[4px] border border-primary surface-control checked:bg-primary\",\n          \"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background\",\n          \"disabled:cursor-not-allowed disabled:opacity-50\"\n        )}\n        {...props}\n      />\n      <svg\n        aria-hidden=\"true\"\n        viewBox=\"0 0 16 16\"\n        fill=\"none\"\n        className=\"pointer-events-none absolute inset-0 hidden size-4 text-primary-foreground peer-checked:block\"\n      >\n        <path d=\"M4 8.5l2.5 2.5L12 5.5\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n      </svg>\n    </span>\n  );\n\n  if (!label) return <span className={cn(\"inline-flex\", className)}>{box}</span>;\n\n  return (\n    <label\n      htmlFor={inputId}\n      className={cn(\"inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground\", className)}\n    >\n      {box}\n      {label}\n    </label>\n  );\n}\n"
+    }
+  ]
+}

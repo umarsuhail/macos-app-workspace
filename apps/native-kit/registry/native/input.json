@@ -1,0 +1,18 @@
+{
+  "name": "input",
+  "kind": "component",
+  "title": "Input",
+  "description": "Text field with focus ring and error state. On mobile, multiline makes it a textarea.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "input.tsx",
+      "type": "component",
+      "content": "import React, { forwardRef, useState } from \"react\";\nimport { TextInput, TextInputProps } from \"react-native\";\nimport { useGlass, useMaterial } from \"./surface\";\nimport { useTheme } from \"./theme\";\nimport type { Material } from \"./themes\";\nimport { cn } from \"./utils\";\n\nexport type InputProps = TextInputProps & {\n  /** Shows a red border. */\n  error?: boolean;\n  material?: Material;\n  className?: string;\n};\n\n/** Text field. Pass `multiline` for a textarea. */\nexport const Input = forwardRef<TextInput, InputProps>(function Input(\n  { className, error, material, editable = true, multiline, onFocus, onBlur, ...props },\n  ref\n) {\n  const { colors } = useTheme();\n  const [focused, setFocused] = useState(false);\n  const m = useMaterial(material);\n  const g = useGlass(m === \"solid\" ? \"glass\" : m);\n\n  return (\n    <TextInput\n      ref={ref}\n      editable={editable}\n      multiline={multiline}\n      placeholderTextColor={colors.mutedForeground}\n      selectionColor={colors.primary}\n      cursorColor={colors.primary}\n      {...props}\n      onFocus={(e) => {\n        setFocused(true);\n        onFocus?.(e);\n      }}\n      onBlur={(e) => {\n        setFocused(false);\n        onBlur?.(e);\n      }}\n      className={cn(\n        \"rounded-lg border border-input px-3 text-base text-foreground\",\n        m === \"solid\" && \"bg-background\",\n        multiline ? \"min-h-24 py-2.5\" : \"h-11\",\n        focused && \"border-2 border-ring\",\n        error && \"border-2 border-destructive\",\n        !editable && \"opacity-50\",\n        className\n      )}\n      style={[\n        { textAlignVertical: multiline ? \"top\" : \"center\" },\n        m !== \"solid\" && { backgroundColor: g.control },\n        props.style,\n      ]}\n    />\n  );\n});\n"
+    }
+  ]
+}

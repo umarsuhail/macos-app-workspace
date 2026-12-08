@@ -1,0 +1,18 @@
+{
+  "name": "textarea",
+  "kind": "component",
+  "title": "Textarea",
+  "description": "Multi-line text field (web). On mobile use <Input multiline>.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "textarea.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type TextareaProps = React.ComponentProps<\"textarea\"> & { error?: boolean };\n\nexport function Textarea({ className, error, ...props }: TextareaProps) {\n  return (\n    <textarea\n      data-slot=\"textarea\"\n      aria-invalid={error || props[\"aria-invalid\"] || undefined}\n      className={cn(\n        \"flex min-h-24 w-full surface-control rounded-md border border-input px-3 py-2 text-base text-foreground md:text-sm\",\n        \"placeholder:text-muted-foreground\",\n        \"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background\",\n        \"disabled:cursor-not-allowed disabled:opacity-50\",\n        \"aria-invalid:border-destructive aria-invalid:ring-destructive\",\n        className\n      )}\n      {...props}\n    />\n  );\n}\n"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { Tree } from './components/json-tree';
 import { JsonAnalysis } from './components/json-analysis';
 import { NodeInspector } from './components/node-inspector';
 import { JsonEditor } from './components/json-editor';
+import { DataGenerator } from './components/data-generator';
 import './json-viewer.css';
 export default function JsonViewer() {
   const [raw, setRaw] = useState(JSON.stringify(example, null, 2));
@@ -22,7 +23,7 @@ export default function JsonViewer() {
     }
   }, [raw]);
   const stats = useMemo(() => analyze(parsed.value), [parsed.value]);
-  const bytes = new TextEncoder().encode(raw).length;
+  const bytes = useMemo(() => new TextEncoder().encode(raw).length, [raw]);
   function update(s: string) {
     setRaw(s);
     setSelection(null);
@@ -86,6 +87,13 @@ export default function JsonViewer() {
             ↺ Load sample
           </button>
         </div>
+        <DataGenerator
+          toast={toast}
+          onGenerate={(json) => {
+            update(json);
+            setCollapsed(new Set());
+          }}
+        />
         <section className="workspace">
           <JsonEditor raw={raw} update={update} parsed={parsed} bytes={bytes} />
           <div className="output-pane">

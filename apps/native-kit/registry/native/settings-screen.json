@@ -1,0 +1,26 @@
+{
+  "name": "settings-screen",
+  "kind": "template",
+  "title": "Glass settings screen",
+  "description": "Profile, notification switches, theme and material pickers, sign out.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "aurora",
+    "avatar",
+    "button",
+    "card",
+    "dialog",
+    "separator",
+    "switch",
+    "text",
+    "theme-picker"
+  ],
+  "files": [
+    {
+      "path": "settings-screen.tsx",
+      "type": "template",
+      "content": "/**\n * Glass settings screen: profile, notifications, appearance and sign out.\n *\n *   // app/(tabs)/settings.tsx\n *   import { SettingsScreen } from \"@/components/templates/settings-screen\";\n *   export default function Settings() {\n *     return <SettingsScreen onSignOut={signOut} />;\n *   }\n */\nimport React, { useState } from \"react\";\nimport { ScrollView, View } from \"react-native\";\nimport { GlassScreen } from \"../ui/aurora\";\nimport { Avatar } from \"../ui/avatar\";\nimport { Button } from \"../ui/button\";\nimport { Card, CardContent, CardHeader, CardTitle } from \"../ui/card\";\nimport { Dialog } from \"../ui/dialog\";\nimport { Separator } from \"../ui/separator\";\nimport { MaterialScope } from \"../ui/surface\";\nimport type { Material } from \"../ui/themes\";\nimport { Switch } from \"../ui/switch\";\nimport { Text } from \"../ui/text\";\nimport { MaterialPicker, ThemePicker } from \"../ui/theme-picker\";\n\nconst NOTIFICATIONS = [\n  { id: \"messages\", label: \"Messages\", on: true },\n  { id: \"reminders\", label: \"Reminders\", on: true },\n  { id: \"updates\", label: \"Product updates\", on: false },\n];\n\n/** Follows the app material (so its MaterialPicker works), unless you pass `material`. */\nexport function SettingsScreen({ onSignOut, material }: { onSignOut?: () => void; material?: Material }) {\n  const [notify, setNotify] = useState(() => Object.fromEntries(NOTIFICATIONS.map((n) => [n.id, n.on])));\n  const [confirm, setConfirm] = useState(false);\n\n  return (\n    <Scope material={material}>\n      <GlassScreen>\n        <ScrollView contentContainerClassName=\"gap-4 px-5 pb-12 pt-16\">\n          <Text variant=\"h1\">Settings</Text>\n\n          <Card>\n            <CardContent className=\"flex-row items-center gap-4 pt-5\">\n              <Avatar fallback=\"Sara Ali\" size={56} />\n              <View className=\"flex-1\">\n                <Text variant=\"large\">Sara Ali</Text>\n                <Text variant=\"muted\">sara@acme.co</Text>\n              </View>\n              <Button variant=\"glass\" size=\"sm\">Edit</Button>\n            </CardContent>\n          </Card>\n\n          <Card>\n            <CardHeader>\n              <CardTitle>Notifications</CardTitle>\n            </CardHeader>\n            <CardContent>\n              {NOTIFICATIONS.map((n, i) => (\n                <View key={n.id}>\n                  {i > 0 ? <Separator className=\"my-3\" /> : null}\n                  <View className=\"flex-row items-center justify-between\">\n                    <Text>{n.label}</Text>\n                    <Switch\n                      checked={notify[n.id]}\n                      onCheckedChange={(v) => setNotify((s) => ({ ...s, [n.id]: v }))}\n                      accessibilityLabel={n.label}\n                    />\n                  </View>\n                </View>\n              ))}\n            </CardContent>\n          </Card>\n\n          <Card>\n            <CardHeader>\n              <CardTitle>Appearance</CardTitle>\n            </CardHeader>\n            <CardContent className=\"gap-4\">\n              <ThemePicker />\n              <MaterialPicker />\n            </CardContent>\n          </Card>\n\n          <Button variant=\"destructive\" onPress={() => setConfirm(true)}>Sign out</Button>\n        </ScrollView>\n\n        <Dialog\n          open={confirm}\n          onOpenChange={setConfirm}\n          title=\"Sign out?\"\n          description=\"You'll need to sign in again to see your data.\"\n          footer={\n            <>\n              <Button variant=\"outline\" onPress={() => setConfirm(false)}>Cancel</Button>\n              <Button\n                variant=\"destructive\"\n                onPress={() => {\n                  setConfirm(false);\n                  onSignOut?.();\n                }}\n              >\n                Sign out\n              </Button>\n            </>\n          }\n        />\n      </GlassScreen>\n    </Scope>\n  );\n}\n\nfunction Scope({ material, children }: { material?: Material; children: React.ReactNode }) {\n  return material ? <MaterialScope value={material}>{children}</MaterialScope> : <>{children}</>;\n}\n"
+    }
+  ]
+}

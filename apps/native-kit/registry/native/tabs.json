@@ -1,0 +1,18 @@
+{
+  "name": "tabs",
+  "kind": "component",
+  "title": "Tabs",
+  "description": "Switch between panels of content.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "tabs.tsx",
+      "type": "component",
+      "content": "import React, { createContext, useContext, useState } from \"react\";\nimport { Pressable, Text, View, ViewProps } from \"react-native\";\nimport { useGlass, useMaterial } from \"./surface\";\nimport { cn } from \"./utils\";\n\ntype TabsCtx = { value: string; setValue: (v: string) => void };\nconst TabsContext = createContext<TabsCtx | null>(null);\n\nfunction useTabs() {\n  const ctx = useContext(TabsContext);\n  if (!ctx) throw new Error(\"Tabs components must be used inside <Tabs>\");\n  return ctx;\n}\n\nexport type TabsProps = {\n  value?: string;\n  defaultValue?: string;\n  onValueChange?: (value: string) => void;\n  children: React.ReactNode;\n  className?: string;\n};\n\nexport function Tabs({ value, defaultValue = \"\", onValueChange, children, className }: TabsProps) {\n  const [inner, setInner] = useState(defaultValue);\n  const current = value ?? inner;\n  const setValue = (v: string) => {\n    if (value === undefined) setInner(v);\n    onValueChange?.(v);\n  };\n  return (\n    <TabsContext.Provider value={{ value: current, setValue }}>\n      <View className={cn(\"gap-3\", className)}>{children}</View>\n    </TabsContext.Provider>\n  );\n}\n\nexport function TabsList({ className, style, ...props }: ViewProps & { className?: string }) {\n  const m = useMaterial();\n  const g = useGlass(m === \"solid\" ? \"glass\" : m);\n  return (\n    <View\n      accessibilityRole=\"tablist\"\n      {...props}\n      className={cn(\"flex-row rounded-xl p-1\", m === \"solid\" && \"bg-muted\", className)}\n      style={[m !== \"solid\" && { backgroundColor: g.muted }, style]}\n    />\n  );\n}\n\nexport type TabsTriggerProps = {\n  value: string;\n  children: React.ReactNode;\n  disabled?: boolean;\n  className?: string;\n};\n\nexport function TabsTrigger({ value, children, disabled, className }: TabsTriggerProps) {\n  const tabs = useTabs();\n  const active = tabs.value === value;\n  const m = useMaterial();\n  const g = useGlass(m === \"solid\" ? \"glass\" : m);\n  return (\n    <Pressable\n      style={active && m !== \"solid\" ? { backgroundColor: g.control } : undefined}\n      accessibilityRole=\"tab\"\n      accessibilityState={{ selected: active, disabled: !!disabled }}\n      disabled={disabled}\n      onPress={() => tabs.setValue(value)}\n      className={cn(\n        \"h-9 flex-1 items-center justify-center rounded-lg\",\n        active && \"shadow-sm\",\n        active && m === \"solid\" && \"bg-background\",\n        disabled && \"opacity-50\",\n        className\n      )}\n    >\n      {typeof children === \"string\" ? (\n        <Text\n          numberOfLines={1}\n          className={cn(\"text-sm font-medium\", active ? \"text-foreground\" : \"text-muted-foreground\")}\n        >\n          {children}\n        </Text>\n      ) : (\n        children\n      )}\n    </Pressable>\n  );\n}\n\nexport function TabsContent({ value, ...props }: ViewProps & { value: string; className?: string }) {\n  const tabs = useTabs();\n  if (tabs.value !== value) return null;\n  return <View {...props} />;\n}\n"
+    }
+  ]
+}

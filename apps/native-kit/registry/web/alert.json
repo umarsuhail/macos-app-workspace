@@ -1,0 +1,18 @@
+{
+  "name": "alert",
+  "kind": "component",
+  "title": "Alert",
+  "description": "A callout for info, success, warnings and errors.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "alert.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { materialClass } from \"./material\";\nimport type { Material } from \"./themes\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  default: { box: \"\", title: \"text-foreground\", body: \"text-muted-foreground\" },\n  destructive: { box: \"border-destructive/60 bg-linear-to-br from-destructive/15 to-destructive/5\", title: \"text-destructive\", body: \"text-foreground\" },\n  success: { box: \"border-success/60 bg-linear-to-br from-success/15 to-success/5\", title: \"text-success\", body: \"text-foreground\" },\n  warning: { box: \"border-warning/70 bg-linear-to-br from-warning/20 to-warning/5\", title: \"text-foreground\", body: \"text-foreground\" },\n  info: { box: \"border-info/60 bg-linear-to-br from-info/15 to-info/5\", title: \"text-info\", body: \"text-foreground\" },\n};\n\nexport type AlertProps = Omit<React.ComponentProps<\"div\">, \"title\"> & {\n  variant?: keyof typeof variants;\n  title?: React.ReactNode;\n  description?: React.ReactNode;\n  icon?: React.ReactNode;\n  material?: Material;\n};\n\nexport function Alert({ variant = \"default\", title, description, icon, material, children, className, ...props }: AlertProps) {\n  const v = variants[variant];\n  return (\n    <div\n      data-slot=\"alert\"\n      role=\"alert\"\n      className={cn(\"surface flex w-full gap-3 rounded-xl border p-4 [&>svg]:size-4 [&>svg]:translate-y-0.5\", materialClass(material), v.box, className)}\n      {...props}\n    >\n      {icon}\n      <div className=\"grid flex-1 gap-1\">\n        {title ? <div className={cn(\"font-medium leading-none tracking-tight\", v.title)}>{title}</div> : null}\n        {description ? <div className={cn(\"text-sm\", v.body)}>{description}</div> : null}\n        {children}\n      </div>\n    </div>\n  );\n}\n"
+    }
+  ]
+}

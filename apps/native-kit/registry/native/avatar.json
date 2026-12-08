@@ -1,0 +1,18 @@
+{
+  "name": "avatar",
+  "kind": "component",
+  "title": "Avatar",
+  "description": "Round picture with initials when there's no image.",
+  "platform": "native",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "avatar.tsx",
+      "type": "component",
+      "content": "import React, { useState } from \"react\";\nimport { Image, ImageSourcePropType, Text, View } from \"react-native\";\nimport { cn } from \"./utils\";\n\nexport type AvatarProps = {\n  source?: ImageSourcePropType;\n  /** A name (\"Sara Ali\" → \"SA\") or up to two characters, shown when there is no image. */\n  fallback?: string;\n  size?: number;\n  className?: string;\n};\n\nfunction initials(text = \"\") {\n  const t = text.trim();\n  if (t.length <= 2) return t.toUpperCase();\n  const parts = t.split(/\\s+/);\n  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();\n}\n\nexport function Avatar({ source, fallback, size = 40, className }: AvatarProps) {\n  const [failed, setFailed] = useState(false);\n\n  return (\n    <View\n      accessibilityRole=\"image\"\n      accessibilityLabel={fallback}\n      className={cn(\"items-center justify-center overflow-hidden bg-muted\", className)}\n      style={{ width: size, height: size, borderRadius: size / 2 }}\n    >\n      {source && !failed ? (\n        <Image source={source} style={{ width: size, height: size }} onError={() => setFailed(true)} />\n      ) : (\n        <Text className=\"font-medium text-muted-foreground\" style={{ fontSize: size * 0.38 }}>\n          {initials(fallback)}\n        </Text>\n      )}\n    </View>\n  );\n}\n"
+    }
+  ]
+}
