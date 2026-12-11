@@ -16,7 +16,8 @@
     "package": "node scripts/package.mjs",
     "deploy": "node scripts/deploy.mjs",
     "test": "tsx --test \"apps/**/*.test.ts\"",
-    "build:sim-runtime": "node scripts/build-sim-runtime.mjs"
+    "build:sim-runtime": "node scripts/build-sim-runtime.mjs",
+    "build:kit-motion": "node scripts/build-kit-motion.mjs"
   },
   "dependencies": {
     "@libsql/client": "0.18.0",

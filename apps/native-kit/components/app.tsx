@@ -9,6 +9,7 @@ import { Aurora } from "../kit/aurora";
 import { Badge } from "../kit/badge";
 import { Button } from "../kit/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../kit/card";
+import { DotMotion } from "../kit/dot-motion";
 import { Material } from "../kit/material";
 import { Skeleton } from "../kit/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../kit/tabs";
@@ -19,6 +20,7 @@ import { ToastProvider } from "../kit/toast";
 import { cn } from "../kit/utils";
 import { webTemplates } from "../templates-map";
 import { CodeBlock, Command } from "./code";
+import { MotionPlayground } from "./motion";
 import { getComponents, getTemplates, hasItem, loadItem, type Platform, type RegistryItem } from "./registry";
 
 type Route =
@@ -35,6 +37,8 @@ const GUIDES = [
 ] as const;
 
 const components = getComponents();
+const animations = getComponents("animation");
+const everyComponent = [...components, ...animations];
 const templates = getTemplates();
 
 /** native-kit explorer: browse, preview and copy the shadcn-style kit for Next.js and Expo. */
@@ -102,6 +106,14 @@ function Shell() {
             </NavItem>
           ))}
         </NavGroup>
+        <NavGroup title={`Animations · ${animations.length}`}>
+          {animations.map((c) => (
+            <NavItem key={c.name} active={isActive({ page: "component", name: c.name })} onClick={() => go({ page: "component", name: c.name })}>
+              {c.title}
+              {c.name === "dot-motion" ? <span className="ml-auto text-muted-foreground" title="Powered by Dotmotion"><Sparkles className="size-3.5" /></span> : null}
+            </NavItem>
+          ))}
+        </NavGroup>
         <NavGroup title="Templates">
           {templates.map((t) => (
             <NavItem
@@ -137,7 +149,7 @@ function Shell() {
 }
 
 function title(r: Route) {
-  if (r.page === "component") return components.find((c) => c.name === r.name)?.title ?? r.name;
+  if (r.page === "component") return everyComponent.find((c) => c.name === r.name)?.title ?? r.name;
   if (r.page === "template") return templates.find((t) => t.name === r.name)?.title ?? r.name;
   return GUIDES.find((g) => g.page === r.page)?.label ?? "";
 }
@@ -206,6 +218,13 @@ function Code({ children }: { children: React.ReactNode }) {
 
 /* ---------- Guides ---------- */
 
+const SHOWCASE = [
+  { name: "particle-text", preset: "vortex-title" },
+  { name: "confetti", preset: "confetti-burst" },
+  { name: "fire", preset: "campfire" },
+  { name: "starfield", preset: "shooting-stars" },
+];
+
 function Overview({ go }: { go: (r: Route) => void }) {
   const webCount = components.filter((c) => c.platforms.includes("web")).length;
   const nativeCount = components.filter((c) => c.platforms.includes("native")).length;
@@ -239,6 +258,21 @@ function Overview({ go }: { go: (r: Route) => void }) {
               <div className="text-xs text-muted-foreground">{l}</div>
             </CardContent>
           </Card>
+        ))}
+      </div>
+
+      <H3>Animations</H3>
+      <P>Particle effects powered by Dotmotion: the same engine, presets and Google Fonts as the editor. Open any of them in Dotmotion to keep tuning.</P>
+      <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+        {SHOWCASE.map((s) => (
+          <button key={s.name} type="button" onClick={() => go({ page: "component", name: s.name })} className="text-left">
+            <Card className="h-full overflow-hidden transition-transform hover:-translate-y-0.5">
+              <div className="bg-black">
+                <DotMotion preset={s.preset} interaction="none" replayOnTap={false} label="" />
+              </div>
+              <CardContent className="p-3 text-sm font-medium">{everyComponent.find((c) => c.name === s.name)?.title}</CardContent>
+            </Card>
+          </button>
         ))}
       </div>
 
@@ -448,8 +482,9 @@ function usePlatforms(name: string) {
 }
 
 function ComponentPage({ name }: { name: string }) {
-  const entry = components.find((c) => c.name === name);
+  const entry = everyComponent.find((c) => c.name === name);
   const platforms = usePlatforms(name);
+  const motion = entry?.category === "animation";
   const [platform, setPlatform] = useState<Platform>(platforms[0] ?? "web");
   const example = examples[name]?.[platform];
   if (!entry) return null;
@@ -458,6 +493,7 @@ function ComponentPage({ name }: { name: string }) {
       <Lead title={entry.title}>{entry.description}</Lead>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <PlatformSwitch platforms={platforms} value={platform} onChange={setPlatform} />
+        {motion ? <Badge variant="secondary">Powered by Dotmotion</Badge> : null}
         {entry.registryDependencies.filter((d) => d !== "core").map((d) => <Badge key={d} variant="outline">uses {d}</Badge>)}
       </div>
       <Tabs defaultValue="preview">
@@ -467,7 +503,7 @@ function ComponentPage({ name }: { name: string }) {
           <TabsTrigger value="source">Source</TabsTrigger>
         </TabsList>
         <TabsContent value="preview" className="mt-4">
-          <Preview name={name} />
+          {motion ? <MotionPlayground name={name} /> : <Preview name={name} />}
           {platform === "native" ? <P><span className="mt-2 block">The preview shows the web version; the Expo version looks the same.</span></P> : null}
         </TabsContent>
         <TabsContent value="usage" className="mt-4">

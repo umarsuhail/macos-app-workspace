@@ -1,0 +1,20 @@
+{
+  "name": "sparkles",
+  "kind": "component",
+  "category": "animation",
+  "title": "Sparkles",
+  "description": "Twinkles, falling glitter, firework sparkles or magic dust.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core",
+    "dot-motion"
+  ],
+  "files": [
+    {
+      "path": "sparkles.tsx",
+      "type": "component",
+      "content": "\"use client\";\r\n/**\r\n * <Sparkles> — Twinkles, falling glitter, firework sparkles or a swirl of magic dust.\r\n * A Dotmotion animation (see dot-motion.tsx): live, pointer-reactive, and\r\n * paused off-screen and for reduced motion.\r\n *\r\n *   <Sparkles />\r\n *   <Sparkles variant=\"dust\" colors={[\"#c4b5fd\", \"#ffffff\"]} />\r\n */\r\nimport { DotMotion, type DotMotionProps } from \"./dot-motion\";\r\n\r\n/** Variant → Dotmotion preset. Open a preset in Dotmotion to tune it further. */\r\nexport const sparklesVariants = {\r\n  twinkle: \"twinkle-field\",\r\n  glitter: \"glitter-fall\",\r\n  firework: \"firework-sparkle\",\r\n  dust: \"magic-dust\",\r\n} as const;\r\n\r\nexport type SparklesProps = Omit<DotMotionProps, \"preset\" | \"text\" | \"font\" | \"weight\"> & {\r\n  /** Default \"twinkle\". */\r\n  variant?: \"twinkle\" | \"glitter\" | \"firework\" | \"dust\";\r\n};\r\n\r\nexport function Sparkles({ variant = \"twinkle\", label = \"Sparkles\", ...props }: SparklesProps) {\r\n  return <DotMotion preset={sparklesVariants[variant]} label={label} {...props} />;\r\n}\r\n"
+    }
+  ]
+}

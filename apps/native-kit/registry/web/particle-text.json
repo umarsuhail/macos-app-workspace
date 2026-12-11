@@ -1,0 +1,20 @@
+{
+  "name": "particle-text",
+  "kind": "component",
+  "category": "animation",
+  "title": "Particle Text",
+  "description": "Words in particles that gather, hold and scatter, in 13 effects and any Google Font.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core",
+    "dot-motion"
+  ],
+  "files": [
+    {
+      "path": "particle-text.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * <ParticleText> — words drawn in particles that gather, hold and scatter.\n * A Dotmotion animation (see dot-motion.tsx), in any Google Font.\n *\n *   <ParticleText text=\"Hello\" />\n *   <ParticleText text={\"Launch\\nday\"} effect=\"vortex\" font=\"Bebas Neue\" />\n *   <ParticleText text=\"Sale\" effect=\"neon\" font=\"Monoton\" colors={[\"#ff4d6d\", \"#4d96ff\"]} />\n *\n * Particles repel from the pointer; a tap plays it from the start.\n */\nimport { DotMotion, type DotMotionProps } from \"./dot-motion\";\n\n/** Effect → Dotmotion preset. Open a preset in Dotmotion to tune it further. */\nexport const particleTextEffects = {\n  assemble: \"text-assemble\",\n  explode: \"text-explode\",\n  vortex: \"vortex-title\",\n  rain: \"letter-rain\",\n  sweep: \"sweep-reveal\",\n  confetti: \"confetti-word\",\n  bloom: \"sakura-bloom\",\n  sparkle: \"sparkle-name\",\n  warp: \"warp-in\",\n  ember: \"ember-text\",\n  snow: \"snow-letters\",\n  neon: \"neon-sign\",\n  pixel: \"pixel-burst\",\n} as const;\n\nexport type ParticleTextEffect = keyof typeof particleTextEffects;\n\nexport type ParticleTextProps = Omit<DotMotionProps, \"preset\" | \"text\"> & {\n  text: string;\n  /** Default \"assemble\". */\n  effect?: ParticleTextEffect;\n};\n\nexport function ParticleText({ text, effect = \"assemble\", label, ...props }: ParticleTextProps) {\n  return <DotMotion preset={particleTextEffects[effect]} text={text} label={label ?? text.replace(/\\n/g, \" \")} {...props} />;\n}\n"
+    }
+  ]
+}

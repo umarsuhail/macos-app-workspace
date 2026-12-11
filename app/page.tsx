@@ -1,9 +1,11 @@
 "use client";
 
 import { Suspense, memo, useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m, useAnimate, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react";
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from "motion/react";
 import { Command, Maximize2, Minus, Moon, Pause, Play, Search, Sun, X } from "lucide-react";
+import { Dock, DockItem, DockSeparator } from "@/apps/native-kit/kit/dock";
 import { AppIcon, apps, appsById, type AppDefinition } from "@/lib/app-registry";
+import { OPEN_APP_EVENT, type OpenAppDetail } from "@/lib/open-app";
 import CinematicBackground from "./cinematic-background";
 import { DesktopMenu, useRecentApps, wantsNativeMenu } from "./desktop-menu";
 import { ThemeMenu, useTheme } from "./theme-menu";
@@ -27,21 +29,6 @@ const WindowContent = memo(function WindowContent({ app }: { app: AppDefinition 
 });
 const clock = new Intl.DateTimeFormat("en", { weekday: "short", hour: "numeric", minute: "2-digit" });
 const formatTime = () => clock.format(new Date());
-
-function DockIcon({ mouseX, bounce, still, iconRef, children, ...props }: { mouseX: MotionValue<number>; bounce?: number; still?: boolean; iconRef?: (el: HTMLElement | null) => void; children: React.ReactNode } & Omit<React.ComponentProps<typeof m.button>, "children">) {
-  const [scope, animate] = useAnimate<HTMLButtonElement>();
-  const distance = useTransform(mouseX, x => { const box = scope.current?.getBoundingClientRect(); return box ? x - box.x - box.width / 2 : Infinity; });
-  const size = useSpring(useTransform(distance, [-150, 0, 150], [48, 74, 48]), { stiffness: 420, damping: 28, mass: .2 });
-  useEffect(() => {
-    if (bounce && !still) {
-      const playback = animate(scope.current, { y: [0, -12, 0] }, { duration: .65, ease: "easeInOut" });
-      return () => { playback.stop(); };
-    }
-    if (still) animate(scope.current, { y: 0 }, { duration: 0 });
-  }, [bounce, still, animate, scope]);
-  useEffect(() => { iconRef?.(scope.current); });
-  return <m.button ref={scope} style={{ width: still ? 48 : size, height: still ? 48 : size }} {...props}>{children}</m.button>;
-}
 
 // Mounted only while open, so the search starts empty each time.
 function Launcher({ still, running, onLaunch }: { still: boolean; running: (id: AppId) => boolean; onLaunch: (id: AppId) => void }) {
@@ -82,7 +69,6 @@ export default function Home() {
   const drag = useRef<Drag | null>(null);
   const dockIcons = useRef<Partial<Record<AppId, HTMLElement | null>>>({});
   const windowEls = useRef<Partial<Record<AppId, HTMLElement | null>>>({});
-  const dockMouseX = useMotionValue(Infinity);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncPreference = () => setPrefersReducedMotion(preference.matches);
@@ -129,6 +115,18 @@ export default function Home() {
     }
     setStack(s => [...s.filter(item => item !== id), id]); setFocused(id); setLauncherOpen(false); setSelectedIcon(null);
   }
+  // Apps ask to open other apps with openApp() (lib/open-app.ts)
+  const launchRef = useRef(launch);
+  useEffect(() => { launchRef.current = launch; });
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const id = (event as CustomEvent<OpenAppDetail>).detail?.id;
+      if (!id || !appsById[id]) return;
+      event.preventDefault();
+      launchRef.current(id);
+    };
+    window.addEventListener(OPEN_APP_EVENT, onOpen); return () => window.removeEventListener(OPEN_APP_EVENT, onOpen);
+  }, []);
   function close(id: AppId) {
     setWindows(current => { const next = { ...current }; delete next[id]; return next; });
     setStack(s => s.filter(item => item !== id));
@@ -213,11 +211,11 @@ export default function Home() {
         {launcherOpen && <m.div key="launcher-backdrop" className="launcher-backdrop" aria-hidden="true" onPointerDown={() => setLauncherOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: still ? 0 : .4 }} />}
         {launcherOpen && <Launcher key="launcher" still={still} running={id => !!windows[id]} onLaunch={launch} />}
       </AnimatePresence>
-      <nav className="dock glass" aria-label="Applications" onMouseMove={event => dockMouseX.set(event.clientX)} onMouseLeave={() => dockMouseX.set(Infinity)}>
-        {apps.map(app => { const id = app.id; return <DockIcon key={id} mouseX={dockMouseX} still={still} bounce={bounces[id]} iconRef={el => { dockIcons.current[id] = el; }} onClick={() => launch(id)} aria-label={app.name} title={app.name}><AppIcon app={app} /><AnimatePresence>{windows[id] && <m.i initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} />}</AnimatePresence></DockIcon>; })}
-        <div className="dock-divider" />
-        <DockIcon mouseX={dockMouseX} still={still} onClick={() => setLauncherOpen(v => !v)} aria-label="All apps" title="All apps"><span className="launchpad"><span /><span /><span /><span /></span></DockIcon>
-      </nav>
+      <Dock className="dock glass" still={still}>
+        {apps.map(app => { const id = app.id; return <DockItem key={id} label={app.name} active={!!windows[id]} bounce={bounces[id]} ref={el => { dockIcons.current[id] = el; }} onClick={() => launch(id)}><AppIcon app={app} /></DockItem>; })}
+        <DockSeparator className="dock-divider" />
+        <DockItem label="All apps" onClick={() => setLauncherOpen(v => !v)}><span className="launchpad"><span /><span /><span /><span /></span></DockItem>
+      </Dock>
       <AnimatePresence>
         {contextMenu && <DesktopMenu key={contextMenu.key} x={contextMenu.x} y={contextMenu.y} still={still} recents={recents} hasWindows={stack.length > 0} onOpenApp={launch} onCloseAll={closeAll} onRestart={() => window.location.reload()} onDismiss={dismissContextMenu} />}
         {themeMenu && <ThemeMenu key="theme-menu" x={themeMenu.x} y={themeMenu.y} still={still} current={theme} trigger={windowMenuButton} onChoose={chooseTheme} onDismiss={dismissThemeMenu} />}

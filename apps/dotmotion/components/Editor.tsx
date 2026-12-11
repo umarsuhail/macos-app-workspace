@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { clock } from "../lib/clock";
 import { decodeScene, encodeScene, useStore } from "../lib/store";
+import { OPEN_SCENE_EVENT, takeSentScene } from "../lib/link";
 import { cx, Icons, Section } from "./controls";
 import { ExportDialog } from "./ExportDialog";
 import { LayerSettings, SceneSettings } from "./Inspector";
@@ -33,11 +34,17 @@ export function Editor() {
   const [copied, setCopied] = useState(false);
   const layer = scene.layers.find((l) => l.id === selectedId) ?? null;
 
-  // Open a shared link (#s=…)
+  // Open a shared link (#s=…), or a scene another app sent (native-kit's "Open in Dotmotion")
   useEffect(() => {
     const m = window.location.hash.match(/^#s=(.+)$/);
-    const s = m && decodeScene(m[1]);
+    const s = takeSentScene() ?? (m && decodeScene(m[1]));
     if (s) setScene(s);
+    const onSent = () => {
+      const sent = takeSentScene();
+      if (sent) setScene(sent);
+    };
+    window.addEventListener(OPEN_SCENE_EVENT, onSent);
+    return () => window.removeEventListener(OPEN_SCENE_EVENT, onSent);
   }, [setScene]);
 
   // Space plays / pauses — only while this window has focus, so other apps keep their keys

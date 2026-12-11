@@ -6,8 +6,9 @@
 import type { ShapePoint, ShapeSource, SimParams } from "../types";
 import { decodePoints, encodePoints, sampleGrid, thinPoints } from "./grid";
 import { SHAPE_CAP } from "./params";
+import { loadGoogleFont, onFontsLoaded } from "../fonts";
 
-/** Fonts offered for text shapes: system stacks plus the families Dotmotion bundles. */
+/** Built-in fonts for text shapes: system stacks plus the families Dotmotion bundles. Google Fonts are in ../fonts. */
 export const SIM_FONTS: { value: string; label: string }[] = [
   { value: "system-ui", label: "System" },
   { value: "Georgia, serif", label: "Serif" },
@@ -39,6 +40,7 @@ function hookFonts() {
   fontsHooked = true;
   // A font that finishes loading changes the letters: sample again.
   document.fonts.addEventListener("loadingdone", () => textCache.clear());
+  onFontsLoaded(() => textCache.clear());
 }
 
 export function rasteriseText(source: Extract<ShapeSource, { kind: "text" }>, density: number): ShapePoint[] {
@@ -71,6 +73,8 @@ export function shapePointsSync(source: ShapeSource, density: number): ShapePoin
   if (source.kind === "logo") return decodePoints(source.data);
   if (!hasDom()) return null;
   hookFonts();
+  // A Google font is fetched on first use; the letters are redrawn when it arrives.
+  if (source.kind === "text") void loadGoogleFont(source.font, source.weight);
   const key = JSON.stringify(source) + "@" + density;
   let pts = textCache.get(key);
   if (!pts) {

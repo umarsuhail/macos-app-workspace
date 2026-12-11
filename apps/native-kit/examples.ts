@@ -251,4 +251,89 @@ export default function Home() {
   <Card material="glass">…</Card>
 </Spotlight>`,
   },
+  dock: {
+    web: `import { Dock, DockItem, DockSeparator } from "@/components/ui/dock";
+
+<Dock material="glass">
+  {apps.map((app) => (
+    <DockItem
+      key={app.id}
+      label={app.name}
+      active={open.includes(app.id)}   // running dot
+      bounce={launches[app.id]}        // bump to hop once
+      onClick={() => launch(app.id)}
+    >
+      <img src={app.icon} alt="" className="size-full rounded-[22%]" />
+    </DockItem>
+  ))}
+  <DockSeparator />
+  <DockItem label="Trash">…</DockItem>
+</Dock>
+
+{/* Tune the magnification, or hold it still */}
+<Dock iconSize={40} magnification={64} distance={120} still={paused}>…</Dock>`,
+  },
+  "dot-motion": {
+    web: `import { DotMotion } from "@/components/ui/dot-motion";
+
+{/* Any Dotmotion preset, live and pointer-reactive */}
+<DotMotion preset="firework-sparkle" />
+
+{/* Text presets take text, a Google Font and a weight */}
+<DotMotion preset="neon-sign" text="OPEN" font="Monoton" />
+
+{/* As a background: fills a positioned parent, ignores the pointer */}
+<section className="relative isolate">
+  <DotMotion preset="night-sky" fit="cover" label="" />
+  <h1>Hello</h1>
+</section>`,
+  },
+  "particle-text": {
+    web: `import { ParticleText } from "@/components/ui/particle-text";
+
+<ParticleText text="Hello" />
+<ParticleText text={"Launch\\nday"} effect="vortex" font="Bebas Neue" />
+<ParticleText text="Sale" effect="neon" font="Monoton" colors={["#ff4d6d", "#4d96ff"]} />
+<ParticleText text="Thanks" effect="bloom" font="Great Vibes" weight={400} speed={0.8} />`,
+  },
+  confetti: {
+    web: `import { Confetti } from "@/components/ui/confetti";
+
+<Confetti />
+<Confetti variant="cannon" key={wins} />   // a new key fires it again
+<Confetti variant="gold" interaction="none" />`,
+  },
+  sparkles: {
+    web: `import { Sparkles } from "@/components/ui/sparkles";
+
+<Sparkles />
+<Sparkles variant="dust" colors={["#c4b5fd", "#ffffff"]} />`,
+  },
+  fire: {
+    web: `import { Fire } from "@/components/ui/fire";
+
+<Fire />
+<Fire variant="candle" />
+<Fire variant="embers" fit="cover" label="" />   // behind content`,
+  },
+  snowfall: {
+    web: `import { Snowfall } from "@/components/ui/snowfall";
+
+<div className="relative isolate">
+  <Snowfall fit="cover" label="" />
+  <Card material="glass">…</Card>
+</div>`,
+  },
+  starfield: {
+    web: `import { Starfield } from "@/components/ui/starfield";
+
+<Starfield fit="cover" label="" />
+<Starfield variant="warp" speed={1.5} />`,
+  },
+  petals: {
+    web: `import { Petals } from "@/components/ui/petals";
+
+<Petals />
+<Petals variant="breeze" fit="cover" label="" />`,
+  },
 };

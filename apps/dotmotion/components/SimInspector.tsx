@@ -2,7 +2,8 @@
 import { useId, useState } from "react";
 import { SHAPE_CAP, EMIT_CAP } from "../lib/sim/params";
 import { resetSimParams, SIM_PRESETS } from "../lib/sim/presets";
-import { hasLogoFile, rasteriseLogo, rememberLogoFile, resampleLogo, shapePointsSync, SIM_FONTS, type LogoResult } from "../lib/sim/sources";
+import { FontPicker, useFontsVersion } from "./FontPicker";
+import { hasLogoFile, rasteriseLogo, rememberLogoFile, resampleLogo, shapePointsSync, type LogoResult } from "../lib/sim/sources";
 import { useStore } from "../lib/store";
 import type { Layer, ShapeSource, SimParams } from "../lib/types";
 import { Label, Section, Segmented, Slider, Toggle } from "./controls";
@@ -88,6 +89,7 @@ function ShapeSourceSection({ layer }: { layer: SimLayer }) {
     void applyLogo(() => resampleLogo(layer.id, size, density, ignoreBackground), { name: src.name, size, ignoreBackground });
   }
 
+  useFontsVersion(); // recount once a Google font has loaded
   const canResample = src.kind === "logo" && hasLogoFile(layer.id);
   const count = src.kind === "text" ? (shapePointsSync(src, q.density)?.length ?? 0) : (last?.count ?? null);
 
@@ -114,7 +116,7 @@ function ShapeSourceSection({ layer }: { layer: SimLayer }) {
       {src.kind === "text" ? (
         <>
           <TextArea label="Text" value={src.text} onChange={(text) => setText({ text })} />
-          <Segmented label="Font" value={src.font} options={SIM_FONTS} onChange={(font) => setText({ font })} />
+          <FontPicker value={src.font} weight={src.weight} onChange={(font) => setText({ font })} />
           <Slider label="Weight" value={src.weight} min={100} max={900} step={100} onChange={(weight) => setText({ weight })} />
           <Slider label="Size" value={src.size} min={20} max={400} onChange={(size) => setText({ size })} unit="px" />
           <Slider label="Letter spacing" value={src.letterSpacing} min={-10} max={40} onChange={(letterSpacing) => setText({ letterSpacing })} unit="px" />

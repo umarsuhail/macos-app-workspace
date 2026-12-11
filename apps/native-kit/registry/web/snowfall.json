@@ -1,0 +1,20 @@
+{
+  "name": "snowfall",
+  "kind": "component",
+  "category": "animation",
+  "title": "Snowfall",
+  "description": "Gentle snow, a blizzard or a snow-globe swirl. Works as a background.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core",
+    "dot-motion"
+  ],
+  "files": [
+    {
+      "path": "snowfall.tsx",
+      "type": "component",
+      "content": "\"use client\";\r\n/**\r\n * <Snowfall> — Gentle snow, a blizzard or a snow-globe swirl.\r\n * A Dotmotion animation (see dot-motion.tsx): live, pointer-reactive, and\r\n * paused off-screen and for reduced motion.\r\n *\r\n *   <Snowfall fit=\"cover\" label=\"\" />   // behind a hero\r\n *   <Snowfall variant=\"blizzard\" />\r\n */\r\nimport { DotMotion, type DotMotionProps } from \"./dot-motion\";\r\n\r\n/** Variant → Dotmotion preset. Open a preset in Dotmotion to tune it further. */\r\nexport const snowfallVariants = {\r\n  gentle: \"gentle-snow\",\r\n  blizzard: \"blizzard\",\r\n  globe: \"snow-globe\",\r\n} as const;\r\n\r\nexport type SnowfallProps = Omit<DotMotionProps, \"preset\" | \"text\" | \"font\" | \"weight\"> & {\r\n  /** Default \"gentle\". */\r\n  variant?: \"gentle\" | \"blizzard\" | \"globe\";\r\n};\r\n\r\nexport function Snowfall({ variant = \"gentle\", label = \"Snowfall\", ...props }: SnowfallProps) {\r\n  return <DotMotion preset={snowfallVariants[variant]} label={label} {...props} />;\r\n}\r\n"
+    }
+  ]
+}

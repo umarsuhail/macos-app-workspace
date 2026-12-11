@@ -11,6 +11,7 @@ import type { Prim, ShapePoint, ShapeSource, SimParams } from "../../types";
 import { decodePoints } from "../grid";
 import { sim } from "../prims";
 import { rasteriseText } from "../sources";
+import { loadGoogleFont } from "../../fonts";
 
 export type LiveConfig = {
   width: number;
@@ -30,6 +31,10 @@ export type Interaction = "repel" | "attract" | "none";
 export type LiveOptions = {
   /** Replace the text (web only: needs a canvas to draw the letters). */
   text?: string;
+  /** Replace the font of the text (a CSS font-family; Google Fonts in fonts.ts load themselves). */
+  font?: string;
+  /** Replace the font weight, 100–900. */
+  weight?: number;
   /** Replace the particle colours. */
   colors?: string[];
   /** 1 = as designed, 2 = twice as fast. */
@@ -72,6 +77,28 @@ function moved(p: Prim, dx: number, dy: number, o: number): Prim {
   return { ...p, x1: p.x1 + dx, y1: p.y1 + dy, x2: p.x2 + dx, y2: p.y2 + dy, o: p.o * o };
 }
 
+/**
+ * Draws replacement text, shrinking it until it fits the canvas (with a
+ * margin), so longer words than the design was made for still show whole.
+ */
+function fitText(source: Extract<ShapeSource, { kind: "text" }>, density: number, W: number, H: number) {
+  let points = rasteriseText(source, density);
+  for (let i = 0; i < 3 && points.length; i++) {
+    let ex = 0;
+    let ey = 0;
+    for (const p of points) {
+      ex = Math.max(ex, Math.abs(p.x));
+      ey = Math.max(ey, Math.abs(p.y));
+    }
+    const k = Math.min((W * 0.45) / Math.max(1, ex), (H * 0.45) / Math.max(1, ey));
+    if (k >= 1) break;
+    source.size = Math.max(8, Math.floor(source.size * k));
+    source.letterSpacing *= k;
+    points = rasteriseText(source, density);
+  }
+  return points;
+}
+
 export function createRuntime(config: LiveConfig, initial: LiveOptions): Runtime {
   let opts: LiveOptions = { ...initial };
   let params = config.params;
@@ -92,10 +119,17 @@ export function createRuntime(config: LiveConfig, initial: LiveOptions): Runtime
     params = { ...config.params, ...(opts.colors?.length ? { colors: opts.colors } : null) };
     if (opts.colors?.length && params.colorMode === "source") params.colorMode = "palette";
     points = config.points ? decodePoints(config.points) : [];
-    if (opts.text !== undefined && params.mode === "shape" && typeof document !== "undefined") {
-      const source = { ...(params.source.kind === "text" ? params.source : DEFAULT_TEXT), text: opts.text };
+    const restyled = opts.font !== undefined || opts.weight !== undefined;
+    if ((opts.text !== undefined || restyled) && params.mode === "shape" && typeof document !== "undefined") {
+      const from = params.source.kind === "text" ? params.source : { ...DEFAULT_TEXT, text: "HELLO" };
+      const source = { ...from, text: opts.text ?? from.text, font: opts.font ?? from.font, weight: opts.weight ?? from.weight };
       params.source = source;
-      points = rasteriseText(source, params.density);
+      points = fitText(source, params.density, config.width, config.height);
+      // A Google font arrives later: draw the letters again once it has.
+      const wanted = JSON.stringify([opts.text, opts.font, opts.weight]);
+      void loadGoogleFont(source.font, source.weight).then((ok) => {
+        if (ok && wanted === JSON.stringify([opts.text, opts.font, opts.weight])) rebuild();
+      });
     }
   }
   rebuild();
@@ -163,7 +197,8 @@ export function createRuntime(config: LiveConfig, initial: LiveOptions): Runtime
     },
     phase,
     update(next) {
-      const reshape = next.text !== opts.text || JSON.stringify(next.colors) !== JSON.stringify(opts.colors);
+      const reshape =
+        next.text !== opts.text || next.font !== opts.font || next.weight !== opts.weight || JSON.stringify(next.colors) !== JSON.stringify(opts.colors);
       opts = { ...opts, ...next };
       if (reshape) rebuild();
     },

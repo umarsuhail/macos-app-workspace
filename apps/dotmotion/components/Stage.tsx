@@ -4,12 +4,15 @@ import { clock } from "../lib/clock";
 import { drawScene } from "../lib/render";
 import { useStore } from "../lib/store";
 import { cx, Icons } from "./controls";
+import { useFontsVersion } from "./FontPicker";
 
 /** Live canvas preview. Renders straight from the engine, so it matches every export. */
 export function Stage() {
   const scene = useStore((s) => s.scene);
   const playing = useStore((s) => s.playing);
   const phase = useStore((s) => s.phase);
+  // A Google font that arrives redraws a paused frame with the right letters
+  const fonts = useFontsVersion();
   const ref = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef(scene);
   useEffect(() => {
@@ -43,7 +46,7 @@ export function Stage() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, phase, scene.width, scene.height, scene.duration, playing ? null : scene]);
+  }, [playing, phase, scene.width, scene.height, scene.duration, playing ? null : scene, fonts]);
 
   return (
     <div className="dm-dots relative grid min-h-0 flex-1 place-items-center overflow-hidden rounded-[28px] border border-line p-6">

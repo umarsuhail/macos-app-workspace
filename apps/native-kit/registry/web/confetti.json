@@ -1,0 +1,20 @@
+{
+  "name": "confetti",
+  "kind": "component",
+  "category": "animation",
+  "title": "Confetti",
+  "description": "A burst, a side cannon, steady rain or gold confetti.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core",
+    "dot-motion"
+  ],
+  "files": [
+    {
+      "path": "confetti.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * <Confetti> — Confetti for a win: a burst, a side cannon, steady rain or gold.\n * A Dotmotion animation (see dot-motion.tsx): live, pointer-reactive, and\n * paused off-screen and for reduced motion.\n *\n *   <Confetti />                              // bursts every loop; tap to fire again\n *   <Confetti variant=\"cannon\" key={wins} /> // fire again by changing the key\n */\nimport { DotMotion, type DotMotionProps } from \"./dot-motion\";\n\n/** Variant → Dotmotion preset. Open a preset in Dotmotion to tune it further. */\nexport const confettiVariants = {\n  burst: \"confetti-burst\",\n  cannon: \"side-cannon\",\n  rain: \"confetti-rain\",\n  gold: \"gold-celebration\",\n} as const;\n\nexport type ConfettiProps = Omit<DotMotionProps, \"preset\" | \"text\" | \"font\" | \"weight\"> & {\n  /** Default \"burst\". */\n  variant?: \"burst\" | \"cannon\" | \"rain\" | \"gold\";\n};\n\nexport function Confetti({ variant = \"burst\", label = \"Confetti\", ...props }: ConfettiProps) {\n  return <DotMotion preset={confettiVariants[variant]} label={label} {...props} />;\n}\n"
+    }
+  ]
+}

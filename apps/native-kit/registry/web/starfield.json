@@ -1,0 +1,20 @@
+{
+  "name": "starfield",
+  "kind": "component",
+  "category": "animation",
+  "title": "Starfield",
+  "description": "A twinkling night sky, a warp-speed starfield or shooting stars.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core",
+    "dot-motion"
+  ],
+  "files": [
+    {
+      "path": "starfield.tsx",
+      "type": "component",
+      "content": "\"use client\";\r\n/**\r\n * <Starfield> — A twinkling night sky, a warp-speed starfield or shooting stars.\r\n * A Dotmotion animation (see dot-motion.tsx): live, pointer-reactive, and\r\n * paused off-screen and for reduced motion.\r\n *\r\n *   <Starfield fit=\"cover\" label=\"\" />\r\n *   <Starfield variant=\"warp\" speed={1.5} />\r\n */\r\nimport { DotMotion, type DotMotionProps } from \"./dot-motion\";\r\n\r\n/** Variant → Dotmotion preset. Open a preset in Dotmotion to tune it further. */\r\nexport const starfieldVariants = {\r\n  night: \"night-sky\",\r\n  warp: \"starfield-warp\",\r\n  shooting: \"shooting-stars\",\r\n} as const;\r\n\r\nexport type StarfieldProps = Omit<DotMotionProps, \"preset\" | \"text\" | \"font\" | \"weight\"> & {\r\n  /** Default \"night\". */\r\n  variant?: \"night\" | \"warp\" | \"shooting\";\r\n};\r\n\r\nexport function Starfield({ variant = \"night\", label = \"Starfield\", ...props }: StarfieldProps) {\r\n  return <DotMotion preset={starfieldVariants[variant]} label={label} {...props} />;\r\n}\r\n"
+    }
+  ]
+}

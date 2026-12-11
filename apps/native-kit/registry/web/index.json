@@ -180,6 +180,15 @@
       ]
     },
     {
+      "name": "dock",
+      "kind": "component",
+      "title": "Dock",
+      "description": "A macOS-style app dock: icons magnify under the pointer, hop on launch and show a running dot (web).",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
       "name": "login-glass",
       "kind": "template",
       "title": "Glass login",
@@ -245,6 +254,93 @@
         "tabs",
         "textarea",
         "theme-picker"
+      ]
+    },
+    {
+      "name": "dot-motion",
+      "kind": "component",
+      "category": "animation",
+      "title": "Dot Motion",
+      "description": "Every Dotmotion particle preset as one live, pointer-reactive canvas component. Tune any preset in Dotmotion.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "particle-text",
+      "kind": "component",
+      "category": "animation",
+      "title": "Particle Text",
+      "description": "Words in particles that gather, hold and scatter, in 13 effects and any Google Font.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
+      ]
+    },
+    {
+      "name": "confetti",
+      "kind": "component",
+      "category": "animation",
+      "title": "Confetti",
+      "description": "A burst, a side cannon, steady rain or gold confetti.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
+      ]
+    },
+    {
+      "name": "sparkles",
+      "kind": "component",
+      "category": "animation",
+      "title": "Sparkles",
+      "description": "Twinkles, falling glitter, firework sparkles or magic dust.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
+      ]
+    },
+    {
+      "name": "fire",
+      "kind": "component",
+      "category": "animation",
+      "title": "Fire",
+      "description": "A campfire, rising embers, a candle flame or a torch with sparks.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
+      ]
+    },
+    {
+      "name": "snowfall",
+      "kind": "component",
+      "category": "animation",
+      "title": "Snowfall",
+      "description": "Gentle snow, a blizzard or a snow-globe swirl. Works as a background.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
+      ]
+    },
+    {
+      "name": "starfield",
+      "kind": "component",
+      "category": "animation",
+      "title": "Starfield",
+      "description": "A twinkling night sky, a warp-speed starfield or shooting stars.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
+      ]
+    },
+    {
+      "name": "petals",
+      "kind": "component",
+      "category": "animation",
+      "title": "Petals",
+      "description": "Sakura petals falling, or blown across on a breeze.",
+      "registryDependencies": [
+        "core",
+        "dot-motion"
       ]
     }
   ]

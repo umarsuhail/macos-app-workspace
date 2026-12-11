@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
+import { Calendar, Camera, Mail, Music, StickyNote, Trash2 } from "lucide-react";
 import { Alert } from "./kit/alert";
 import { Aurora } from "./kit/aurora";
 import { Spotlight } from "./kit/spotlight";
+import { Dock, DockItem, DockSeparator } from "./kit/dock";
 import { Material } from "./kit/material";
 import { Avatar } from "./kit/avatar";
 import { Badge } from "./kit/badge";
@@ -41,6 +43,42 @@ function DialogDemo() {
         }
       />
     </>
+  );
+}
+
+const dockApps = [
+  { id: "mail", name: "Mail", icon: Mail, color: "from-sky-400 to-blue-600" },
+  { id: "calendar", name: "Calendar", icon: Calendar, color: "from-rose-400 to-red-600" },
+  { id: "notes", name: "Notes", icon: StickyNote, color: "from-amber-300 to-yellow-500" },
+  { id: "music", name: "Music", icon: Music, color: "from-pink-400 to-fuchsia-600" },
+  { id: "camera", name: "Camera", icon: Camera, color: "from-zinc-500 to-zinc-800" },
+];
+
+function DockDemo() {
+  const [open, setOpen] = useState<string[]>(["mail"]);
+  const [launches, setLaunches] = useState<Record<string, number>>({});
+  const launch = (id: string) => {
+    setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+    if (!open.includes(id)) setLaunches((l) => ({ ...l, [id]: (l[id] ?? 0) + 1 }));
+  };
+  return (
+    <div className="flex h-32 items-end">
+      <Dock material="glass">
+        {dockApps.map(({ id, name, icon: Icon, color }) => (
+          <DockItem key={id} label={name} active={open.includes(id)} bounce={launches[id]} onClick={() => launch(id)}>
+            <span className={`grid size-full place-items-center rounded-[22%] bg-linear-to-br text-white shadow-md ${color}`}>
+              <Icon className="size-1/2" />
+            </span>
+          </DockItem>
+        ))}
+        <DockSeparator />
+        <DockItem label="Trash">
+          <span className="grid size-full place-items-center rounded-[22%] bg-secondary text-secondary-foreground shadow-md">
+            <Trash2 className="size-1/2" />
+          </span>
+        </DockItem>
+      </Dock>
+    </div>
   );
 }
 
@@ -225,6 +263,7 @@ export const previews: Record<string, () => React.ReactNode> = {
       </CardHeader>
     </Card>
   ),
+  dock: () => <DockDemo />,
   spotlight: () => (
     <Spotlight className="w-full max-w-sm rounded-xl">
       <Card material="glass">

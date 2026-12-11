@@ -8,6 +8,7 @@ import type { LiveConfig } from "../sim/live/core";
 import type { Layer, Scene, ShapePoint } from "../types";
 import { componentName } from "./code";
 import { LIVE_RUNTIME } from "./live-runtime.generated";
+import { googleFontOf } from "../fonts";
 
 type SimLayer = Extract<Layer, { type: "sim" }>;
 
@@ -34,6 +35,13 @@ const header = (C: string, c: LiveConfig, lines: string[]) => `/**
 ${lines.map((l) => ` * ${l}`.trimEnd()).join("\n")}
  */`;
 
+/** Text in a Google font is built in; only new text (the text prop) needs the font, fetched from Google. */
+function googleNote(c: LiveConfig) {
+  const src = c.params.source;
+  const f = c.params.mode === "shape" && src.kind === "text" ? googleFontOf(src.font) : undefined;
+  return f ? ["", `The text uses the Google font ${f.family}. When you pass text, it's loaded from fonts.googleapis.com.`] : [];
+}
+
 export function toLiveReact(scene: Scene, config: LiveConfig) {
   const C = componentName(scene.name);
   const textShape = config.params.mode === "shape" && config.params.source.kind === "text";
@@ -53,6 +61,7 @@ ${header(C, config, [
   `  <${C} speed={0.5} paused={!visible} replayOnTap={false} />`,
   "",
   "It pauses off-screen and for visitors who prefer reduced motion (unless ignoreReducedMotion).",
+  ...googleNote(config),
 ])}
 import { useEffect, useRef, type CSSProperties } from "react";
 

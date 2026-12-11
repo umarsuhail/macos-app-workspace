@@ -3,7 +3,15 @@
  * Indexes load with the app; each component's source loads when it's opened.
  */
 export type Platform = "web" | "native";
-export type IndexEntry = { name: string; kind: "component" | "template"; title: string; description: string; registryDependencies: string[] };
+export type IndexEntry = {
+  name: string;
+  kind: "component" | "template";
+  /** "animation": the Dotmotion-powered components, listed on their own. */
+  category?: "animation";
+  title: string;
+  description: string;
+  registryDependencies: string[];
+};
 export type RegistryFile = { path: string; type: string; content: string };
 export type RegistryItem = IndexEntry & { platform: Platform; dependencies: string[]; files: RegistryFile[] };
 
@@ -32,12 +40,12 @@ export async function loadItem(platform: Platform, name: string): Promise<Regist
   return (loaded.default ?? loaded) as RegistryItem;
 }
 
-/** Components shown in the explorer: everything except core and the mobile demo. */
-export function getComponents(): (IndexEntry & { platforms: Platform[] })[] {
+/** Components shown in the explorer: everything except core, the mobile demo and the animations. */
+export function getComponents(category?: "animation"): (IndexEntry & { platforms: Platform[] })[] {
   const all = new Map<string, IndexEntry & { platforms: Platform[] }>();
   for (const platform of ["web", "native"] as Platform[])
     for (const i of getIndex(platform)) {
-      if (i.kind === "template" || i.name === "core" || i.name === "demo") continue;
+      if (i.kind === "template" || i.name === "core" || i.name === "demo" || i.category !== category) continue;
       const seen = all.get(i.name);
       if (seen) seen.platforms.push(platform);
       else all.set(i.name, { ...i, platforms: [platform] });
