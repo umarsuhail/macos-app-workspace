@@ -16,6 +16,27 @@ export const example = {
   lastUpdated: null,
 };
 export const kind = (v: J) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+export type JsonNodeSelection = { path: string; value: J };
+
+export function collectNonEmptyObjects(value: J): JsonNodeSelection[] {
+  const selections: JsonNodeSelection[] = [];
+  function walk(node: J, path: string) {
+    if (node === null || typeof node !== 'object') return;
+    for (const [key, child] of Object.entries(node)) {
+      const childPath = `${path}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`;
+      if (child !== null && typeof child === 'object' && !Array.isArray(child) && Object.keys(child).length > 0) {
+        selections.push({ path: childPath, value: child });
+      }
+      walk(child, childPath);
+    }
+  }
+  if (value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0) {
+    selections.push({ path: '', value });
+  }
+  walk(value, '');
+  return selections;
+}
+
 export function analyze(v: J) {
   const counts: Record<string, number> = {
     object: 0,

@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import type { JsonValue as J } from './types';
-import { example, analyze } from './lib/json';
+import { example, analyze, collectNonEmptyObjects, type JsonNodeSelection } from './lib/json';
 import { Tree } from './components/json-tree';
 import { JsonAnalysis } from './components/json-analysis';
 import { NodeInspector } from './components/node-inspector';
@@ -13,7 +13,7 @@ export default function JsonViewer() {
   const [tab, setTab] = useState('Tree view');
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState(new Set<string>());
-  const [selection, setSelection] = useState<{ path: string; value: J } | null>(null);
+  const [selection, setSelection] = useState<JsonNodeSelection[] | null>(null);
   const [notice, setNotice] = useState('');
   const parsed = useMemo(() => {
     try {
@@ -23,6 +23,7 @@ export default function JsonViewer() {
     }
   }, [raw]);
   const stats = useMemo(() => analyze(parsed.value), [parsed.value]);
+  const objectSelections = useMemo(() => collectNonEmptyObjects(parsed.value), [parsed.value]);
   const bytes = useMemo(() => new TextEncoder().encode(raw).length, [raw]);
   function update(s: string) {
     setRaw(s);
@@ -139,6 +140,17 @@ export default function JsonViewer() {
               <button title="Collapse all" onClick={collapseAll}>
                 Collapse
               </button>
+              <button
+                title="Select all non-empty objects"
+                disabled={!objectSelections.length}
+                onClick={() => {
+                  setSelection(objectSelections);
+                  setCollapsed(new Set());
+                  setTab('Tree view');
+                }}
+              >
+                Select objects
+              </button>
             </div>
             <div className="result">
               {parsed.error ? (
@@ -163,8 +175,8 @@ export default function JsonViewer() {
                       return n;
                     })
                   }
-                  select={(path, value) => setSelection({ path, value })}
-                  selected={selection?.path ?? '__none'}
+                  select={(path, value) => setSelection([{ path, value }])}
+                  selectedPaths={new Set(selection?.map(({ path }) => path) ?? [])}
                   query={query}
                 />
               ) : tab === 'Code' ? (

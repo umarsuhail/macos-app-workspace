@@ -8,7 +8,7 @@ export function Tree({
   collapsed,
   toggle,
   select,
-  selected,
+  selectedPaths,
   query,
 }: {
   value: J;
@@ -18,7 +18,7 @@ export function Tree({
   collapsed: Set<string>;
   toggle: (s: string) => void;
   select: (p: string, v: J) => void;
-  selected: string;
+  selectedPaths: Set<string>;
   query: string;
 }) {
   const container = value !== null && typeof value === 'object';
@@ -30,7 +30,7 @@ export function Tree({
   return (
     <div>
       <div
-        className={`tree-row ${selected === path ? 'selected' : ''} ${match ? 'match' : ''}`}
+        className={`tree-row ${selectedPaths.has(path) ? 'selected' : ''} ${match ? 'match' : ''}`}
         style={{ paddingLeft: 14 + level * 22 }}
       >
         <button
@@ -71,7 +71,7 @@ export function Tree({
                 collapsed={collapsed}
                 toggle={toggle}
                 select={select}
-                selected={selected}
+                selectedPaths={selectedPaths}
                 query={query}
               />
             ))}
