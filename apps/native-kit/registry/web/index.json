@@ -4,6 +4,7 @@
     {
       "name": "core",
       "kind": "component",
+      "category": "Core",
       "title": "Core",
       "description": "Themes, materials (solid/glass/frosted), ThemeProvider and the cn() helper. Installed automatically.",
       "registryDependencies": []
@@ -11,8 +12,9 @@
     {
       "name": "button",
       "kind": "component",
+      "category": "Actions",
       "title": "Button",
-      "description": "Eight variants, four sizes and a loading state.",
+      "description": "Fourteen variants — gradient, glow, shine, soft, glass and more — seven sizes, pills and a loading state.",
       "registryDependencies": [
         "core"
       ]
@@ -20,8 +22,9 @@
     {
       "name": "card",
       "kind": "component",
+      "category": "Data display",
       "title": "Card",
-      "description": "A surface with header, title, description, content and footer.",
+      "description": "A surface with header, content and footer, in six variants including gradient border and glow.",
       "registryDependencies": [
         "core"
       ]
@@ -29,8 +32,9 @@
     {
       "name": "input",
       "kind": "component",
+      "category": "Forms",
       "title": "Input",
-      "description": "Text field with focus ring and error state. On mobile, multiline makes it a textarea.",
+      "description": "Text field in four styles, with icons, sizes and an error state. On mobile, multiline makes it a textarea.",
       "registryDependencies": [
         "core"
       ]
@@ -38,6 +42,7 @@
     {
       "name": "textarea",
       "kind": "component",
+      "category": "Forms",
       "title": "Textarea",
       "description": "Multi-line text field (web). On mobile use <Input multiline>.",
       "registryDependencies": [
@@ -47,6 +52,7 @@
     {
       "name": "label",
       "kind": "component",
+      "category": "Forms",
       "title": "Label",
       "description": "Accessible label for form fields.",
       "registryDependencies": [
@@ -56,6 +62,7 @@
     {
       "name": "text",
       "kind": "component",
+      "category": "Typography",
       "title": "Text",
       "description": "Typography presets: headings, paragraph, lead, muted and more.",
       "registryDependencies": [
@@ -65,8 +72,9 @@
     {
       "name": "badge",
       "kind": "component",
+      "category": "Data display",
       "title": "Badge",
-      "description": "Small status label in eight colors.",
+      "description": "Small labels in thirteen styles, including gradient, shine and glass, with an optional status dot.",
       "registryDependencies": [
         "core"
       ]
@@ -74,6 +82,7 @@
     {
       "name": "separator",
       "kind": "component",
+      "category": "Layout",
       "title": "Separator",
       "description": "A thin horizontal or vertical line.",
       "registryDependencies": [
@@ -83,8 +92,9 @@
     {
       "name": "avatar",
       "kind": "component",
+      "category": "Data display",
       "title": "Avatar",
-      "description": "Round picture with initials when there's no image.",
+      "description": "Pictures with initials fallback, gradient story rings, presence dots and overlapping groups.",
       "registryDependencies": [
         "core"
       ]
@@ -92,6 +102,7 @@
     {
       "name": "alert",
       "kind": "component",
+      "category": "Feedback",
       "title": "Alert",
       "description": "A callout for info, success, warnings and errors.",
       "registryDependencies": [
@@ -101,6 +112,7 @@
     {
       "name": "switch",
       "kind": "component",
+      "category": "Forms",
       "title": "Switch",
       "description": "An on/off toggle.",
       "registryDependencies": [
@@ -110,6 +122,7 @@
     {
       "name": "checkbox",
       "kind": "component",
+      "category": "Forms",
       "title": "Checkbox",
       "description": "A checkbox with an optional label.",
       "registryDependencies": [
@@ -119,6 +132,7 @@
     {
       "name": "dialog",
       "kind": "component",
+      "category": "Overlays",
       "title": "Dialog",
       "description": "A modal window for confirmations and short forms.",
       "registryDependencies": [
@@ -128,8 +142,9 @@
     {
       "name": "tabs",
       "kind": "component",
+      "category": "Navigation",
       "title": "Tabs",
-      "description": "Switch between panels of content.",
+      "description": "Panels with a sliding indicator, in segmented, underline, pill and gradient styles.",
       "registryDependencies": [
         "core"
       ]
@@ -137,6 +152,7 @@
     {
       "name": "skeleton",
       "kind": "component",
+      "category": "Feedback",
       "title": "Skeleton",
       "description": "A pulsing placeholder while content loads.",
       "registryDependencies": [
@@ -146,6 +162,7 @@
     {
       "name": "toast",
       "kind": "component",
+      "category": "Feedback",
       "title": "Toast",
       "description": "Short messages that pop up and disappear.",
       "registryDependencies": [
@@ -155,6 +172,7 @@
     {
       "name": "theme-picker",
       "kind": "component",
+      "category": "Theming",
       "title": "Theme Picker",
       "description": "Swatches (and on web a dropdown) to switch themes.",
       "registryDependencies": [
@@ -164,6 +182,7 @@
     {
       "name": "aurora",
       "kind": "component",
+      "category": "Effects",
       "title": "Aurora",
       "description": "A slow-moving, theme-colored background for glass to blur. On mobile it comes with GlassScreen, which makes blur work on Android.",
       "registryDependencies": [
@@ -173,8 +192,242 @@
     {
       "name": "spotlight",
       "kind": "component",
+      "category": "Effects",
       "title": "Spotlight",
       "description": "A soft light that follows the cursor across glass cards (web).",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "popover",
+      "kind": "component",
+      "category": "Overlays",
+      "title": "Popover",
+      "description": "A floating panel on the Popover API: never clipped, closes on outside click and Esc.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "tooltip",
+      "kind": "component",
+      "category": "Overlays",
+      "title": "Tooltip",
+      "description": "Short labels on hover and focus, in inverted, glass and gradient styles.",
+      "registryDependencies": [
+        "core",
+        "popover"
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "kind": "component",
+      "category": "Actions",
+      "title": "Dropdown Menu",
+      "description": "Menus of actions with icons, shortcuts, checkboxes and full keyboard support.",
+      "registryDependencies": [
+        "core",
+        "popover"
+      ]
+    },
+    {
+      "name": "select",
+      "kind": "component",
+      "category": "Forms",
+      "title": "Select",
+      "description": "Pick one option, with icons, descriptions and type-to-jump.",
+      "registryDependencies": [
+        "core",
+        "popover"
+      ]
+    },
+    {
+      "name": "sheet",
+      "kind": "component",
+      "category": "Overlays",
+      "title": "Sheet",
+      "description": "A panel that slides in from any edge, on the native dialog.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "command",
+      "kind": "component",
+      "category": "Actions",
+      "title": "Command Palette",
+      "description": "A ⌘K palette: fuzzy search, groups, shortcuts and arrow-key navigation.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "accordion",
+      "kind": "component",
+      "category": "Data display",
+      "title": "Accordion",
+      "description": "Smoothly expanding sections in divided, card, ghost and gradient styles.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "progress",
+      "kind": "component",
+      "category": "Feedback",
+      "title": "Progress",
+      "description": "Bars (solid, gradient, glow, striped, indeterminate) and gradient rings.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "spinner",
+      "kind": "component",
+      "category": "Feedback",
+      "title": "Spinner",
+      "description": "Six loading indicators: ring, gradient, dots, bars, pulse and orbit.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "slider",
+      "kind": "component",
+      "category": "Forms",
+      "title": "Slider",
+      "description": "A restyled native range input with a solid or gradient fill.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "radio-group",
+      "kind": "component",
+      "category": "Forms",
+      "title": "Radio Group",
+      "description": "Choose one option, as classic radios or selectable cards.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "kind": "component",
+      "category": "Forms",
+      "title": "Segmented Control",
+      "description": "iOS-style options with a sliding highlight, in four styles.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "input-otp",
+      "kind": "component",
+      "category": "Forms",
+      "title": "Input OTP",
+      "description": "Boxes for one-time codes, with paste and SMS autofill.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "kbd",
+      "kind": "component",
+      "category": "Data display",
+      "title": "Kbd",
+      "description": "Keyboard keys and shortcuts.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "table",
+      "kind": "component",
+      "category": "Data display",
+      "title": "Table",
+      "description": "Data tables: striped, bordered, glass and compact.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "stat",
+      "kind": "component",
+      "category": "Data display",
+      "title": "Stat",
+      "description": "KPI cards with change and a sparkline; Sparkline on its own too.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "timeline",
+      "kind": "component",
+      "category": "Data display",
+      "title": "Timeline",
+      "description": "A feed of events with dots, icons, a gradient line or cards.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "stepper",
+      "kind": "component",
+      "category": "Navigation",
+      "title": "Stepper",
+      "description": "Progress through a multi-step flow, horizontal or vertical.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "pagination",
+      "kind": "component",
+      "category": "Navigation",
+      "title": "Pagination",
+      "description": "Page numbers with previous/next and smart ellipses.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "kind": "component",
+      "category": "Navigation",
+      "title": "Breadcrumb",
+      "description": "Where a page sits, with Next.js Link support and collapsing.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "carousel",
+      "kind": "component",
+      "category": "Layout",
+      "title": "Carousel",
+      "description": "Swipeable slides on scroll snapping, with arrows, dots and autoplay.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "bento",
+      "kind": "component",
+      "category": "Layout",
+      "title": "Bento Grid",
+      "description": "Feature cards in mixed sizes with hover motion, as on product homepages.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "marquee",
+      "kind": "component",
+      "category": "Layout",
+      "title": "Marquee",
+      "description": "Endlessly scrolling rows or columns for logos and testimonials.",
       "registryDependencies": [
         "core"
       ]
@@ -186,11 +439,73 @@
       "description": "A macOS-style app dock: icons magnify under the pointer, hop on launch and show a running dot (web).",
       "registryDependencies": [
         "core"
+      ],
+      "category": "Actions"
+    },
+    {
+      "name": "gradient-text",
+      "kind": "component",
+      "category": "Typography",
+      "title": "Gradient Text",
+      "description": "Text filled with the theme gradient, still, drifting or shining.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "animated-text",
+      "kind": "component",
+      "category": "Typography",
+      "title": "Animated Text",
+      "description": "Typewriter, word-by-word reveal and rotating words for headlines.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "number-ticker",
+      "kind": "component",
+      "category": "Typography",
+      "title": "Number Ticker",
+      "description": "Numbers that count up when they come into view.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "border-beam",
+      "kind": "component",
+      "category": "Effects",
+      "title": "Border Beam",
+      "description": "A beam of light that travels around a border.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "tilt",
+      "kind": "component",
+      "category": "Effects",
+      "title": "Tilt",
+      "description": "3D lean toward the pointer, with glare.",
+      "registryDependencies": [
+        "core"
+      ]
+    },
+    {
+      "name": "backgrounds",
+      "kind": "component",
+      "category": "Effects",
+      "title": "Backgrounds",
+      "description": "Grid, dots, gradient mesh, film grain and meteors.",
+      "registryDependencies": [
+        "core"
       ]
     },
     {
       "name": "login-glass",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass login",
       "description": "A sign-in page: glass card over an aurora, with passkey and magic-link options.",
       "registryDependencies": [
@@ -206,6 +521,7 @@
     {
       "name": "dashboard-glass",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass dashboard",
       "description": "Sidebar, stat cards, a bar chart with ranges, activity feed and tasks.",
       "registryDependencies": [
@@ -223,6 +539,7 @@
     {
       "name": "pricing-glass",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass pricing",
       "description": "Three plans, a monthly/yearly switch and a spotlight on the featured plan.",
       "registryDependencies": [
@@ -238,6 +555,7 @@
     {
       "name": "settings-glass",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass settings",
       "description": "Profile, notifications, theme and material pickers, and a danger zone.",
       "registryDependencies": [

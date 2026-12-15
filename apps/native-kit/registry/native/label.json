@@ -1,6 +1,7 @@
 {
   "name": "label",
   "kind": "component",
+  "category": "Forms",
   "title": "Label",
   "description": "Accessible label for form fields.",
   "platform": "native",

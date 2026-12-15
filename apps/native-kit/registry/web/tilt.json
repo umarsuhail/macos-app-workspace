@@ -1,0 +1,19 @@
+{
+  "name": "tilt",
+  "kind": "component",
+  "category": "Effects",
+  "title": "Tilt",
+  "description": "3D lean toward the pointer, with glare.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "tilt.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * Tilt — leans toward the pointer in 3D, with an optional glare.\n * Off on touch screens and for people who prefer reduced motion.\n *\n *   <Tilt className=\"rounded-2xl\"><Card>…</Card></Tilt>\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type TiltProps = React.ComponentProps<\"div\"> & {\n  /** Max lean in degrees. Default 10. */\n  max?: number;\n  /** Grow a little while hovered. Default 1.02. */\n  scale?: number;\n  /** A soft light that follows the pointer. Default true. */\n  glare?: boolean;\n  /** Distance of the viewer in px; smaller is more dramatic. Default 900. */\n  perspective?: number;\n};\n\nexport function Tilt({ max = 10, scale = 1.02, glare = true, perspective = 900, className, children, style, ...props }: TiltProps) {\n  const inner = React.useRef<HTMLDivElement>(null);\n  const frame = React.useRef(0);\n\n  const reset = () => {\n    cancelAnimationFrame(frame.current);\n    const el = inner.current;\n    if (!el) return;\n    el.style.transform = \"\";\n    el.style.setProperty(\"--glare-o\", \"0\");\n  };\n\n  return (\n    <div\n      data-slot=\"tilt\"\n      style={{ perspective, ...style }}\n      onPointerMove={(e) => {\n        if (e.pointerType === \"touch\" || window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n        const el = inner.current;\n        if (!el) return;\n        const r = e.currentTarget.getBoundingClientRect();\n        const px = (e.clientX - r.left) / r.width;\n        const py = (e.clientY - r.top) / r.height;\n        cancelAnimationFrame(frame.current);\n        frame.current = requestAnimationFrame(() => {\n          el.style.transform = `rotateX(${(0.5 - py) * max * 2}deg) rotateY(${(px - 0.5) * max * 2}deg) scale(${scale})`;\n          el.style.setProperty(\"--glare-x\", `${px * 100}%`);\n          el.style.setProperty(\"--glare-y\", `${py * 100}%`);\n          el.style.setProperty(\"--glare-o\", \"1\");\n        });\n      }}\n      onPointerLeave={reset}\n      className={cn(\"[transform-style:preserve-3d]\", className)}\n      {...props}\n    >\n      <div\n        ref={inner}\n        className=\"relative rounded-[inherit] transition-transform duration-300 ease-out will-change-transform [transform-style:preserve-3d]\"\n      >\n        {children}\n        {glare ? (\n          <div\n            aria-hidden=\"true\"\n            className=\"pointer-events-none absolute inset-0 rounded-[inherit] mix-blend-overlay transition-opacity duration-300\"\n            style={{\n              opacity: \"var(--glare-o, 0)\",\n              background: \"radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgb(255 255 255 / 0.55), transparent 55%)\",\n            }}\n          />\n        ) : null}\n      </div>\n    </div>\n  );\n}\n"
+    }
+  ]
+}

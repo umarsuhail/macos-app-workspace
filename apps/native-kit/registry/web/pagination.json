@@ -1,0 +1,19 @@
+{
+  "name": "pagination",
+  "kind": "component",
+  "category": "Navigation",
+  "title": "Pagination",
+  "description": "Page numbers with previous/next and smart ellipses.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "pagination.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * Pagination — page numbers with previous/next and \"…\" for long ranges.\n *\n *   <Pagination page={page} totalPages={20} onPageChange={setPage} variant=\"gradient\" />\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst activeStyles = {\n  default: \"bg-primary text-primary-foreground shadow-sm\",\n  gradient: \"bg-gradient text-gradient-foreground glow-sm\",\n  outline: \"border border-primary text-foreground\",\n  soft: \"bg-primary/10 text-primary dark:bg-primary/20\",\n};\n\nfunction pages(page: number, total: number, siblings: number): (number | \"…\")[] {\n  const out: (number | \"…\")[] = [];\n  const start = Math.max(2, page - siblings);\n  const end = Math.min(total - 1, page + siblings);\n  out.push(1);\n  if (start > 2) out.push(\"…\");\n  for (let i = start; i <= end; i++) out.push(i);\n  if (end < total - 1) out.push(\"…\");\n  if (total > 1) out.push(total);\n  return out;\n}\n\nexport type PaginationProps = {\n  /** Current page, starting at 1. */\n  page: number;\n  totalPages: number;\n  onPageChange: (page: number) => void;\n  /** Pages shown on each side of the current one. Default 1. */\n  siblings?: number;\n  variant?: keyof typeof activeStyles;\n  className?: string;\n};\n\nfunction Arrow({ dir }: { dir: \"left\" | \"right\" }) {\n  return (\n    <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\" strokeLinejoin=\"round\" aria-hidden=\"true\" className=\"size-4\">\n      <path d={dir === \"left\" ? \"m15 18-6-6 6-6\" : \"m9 18 6-6-6-6\"} />\n    </svg>\n  );\n}\n\nexport function Pagination({ page, totalPages, onPageChange, siblings = 1, variant = \"default\", className }: PaginationProps) {\n  const btn =\n    \"inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40\";\n  return (\n    <nav aria-label=\"Pagination\" data-slot=\"pagination\" className={cn(\"flex items-center gap-1\", className)}>\n      <button type=\"button\" className={cn(btn, \"hover:bg-accent\")} disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label=\"Previous page\">\n        <Arrow dir=\"left\" />\n        <span className=\"hidden sm:inline\">Previous</span>\n      </button>\n      {pages(page, totalPages, siblings).map((p, i) =>\n        p === \"…\" ? (\n          <span key={`gap-${i}`} aria-hidden=\"true\" className=\"inline-flex size-9 items-center justify-center text-muted-foreground\">\n            …\n          </span>\n        ) : (\n          <button\n            key={p}\n            type=\"button\"\n            aria-current={p === page ? \"page\" : undefined}\n            aria-label={`Page ${p}`}\n            onClick={() => onPageChange(p)}\n            className={cn(btn, \"tabular-nums\", p === page ? activeStyles[variant] : \"text-muted-foreground hover:bg-accent hover:text-foreground\")}\n          >\n            {p}\n          </button>\n        )\n      )}\n      <button type=\"button\" className={cn(btn, \"hover:bg-accent\")} disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label=\"Next page\">\n        <span className=\"hidden sm:inline\">Next</span>\n        <Arrow dir=\"right\" />\n      </button>\n    </nav>\n  );\n}\n"
+    }
+  ]
+}

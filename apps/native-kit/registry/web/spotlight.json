@@ -1,6 +1,7 @@
 {
   "name": "spotlight",
   "kind": "component",
+  "category": "Effects",
   "title": "Spotlight",
   "description": "A soft light that follows the cursor across glass cards (web).",
   "platform": "web",

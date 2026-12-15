@@ -1,6 +1,7 @@
 {
   "name": "switch",
   "kind": "component",
+  "category": "Forms",
   "title": "Switch",
   "description": "An on/off toggle.",
   "platform": "native",

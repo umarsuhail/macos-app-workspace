@@ -1,8 +1,9 @@
 {
   "name": "badge",
   "kind": "component",
+  "category": "Data display",
   "title": "Badge",
-  "description": "Small status label in eight colors.",
+  "description": "Small labels in thirteen styles, including gradient, shine and glass, with an optional status dot.",
   "platform": "native",
   "dependencies": [],
   "registryDependencies": [

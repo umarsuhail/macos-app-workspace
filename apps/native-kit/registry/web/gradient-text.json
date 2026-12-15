@@ -1,0 +1,19 @@
+{
+  "name": "gradient-text",
+  "kind": "component",
+  "category": "Typography",
+  "title": "Gradient Text",
+  "description": "Text filled with the theme gradient, still, drifting or shining.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "gradient-text.tsx",
+      "type": "component",
+      "content": "/**\n * GradientText — text filled with the theme gradient.\n *\n *   <GradientText as=\"h1\" className=\"text-5xl font-bold\">Ship faster</GradientText>\n *   <GradientText animate=\"pan\">moving</GradientText>   <GradientText animate=\"shine\">premium</GradientText>\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\ntype Tag = \"span\" | \"h1\" | \"h2\" | \"h3\" | \"h4\" | \"p\" | \"div\" | \"strong\";\n\nexport type GradientTextProps = React.HTMLAttributes<HTMLElement> & {\n  as?: Tag;\n  /** \"none\" (default), \"pan\" (colors drift) or \"shine\" (a glint sweeps across). */\n  animate?: \"none\" | \"pan\" | \"shine\";\n};\n\nexport function GradientText({ as: Comp = \"span\", animate = \"none\", className, style, ...props }: GradientTextProps) {\n  const shine =\n    animate === \"shine\"\n      ? {\n          backgroundImage:\n            \"linear-gradient(110deg, transparent 40%, rgb(255 255 255 / 0.85) 50%, transparent 60%), linear-gradient(90deg, var(--gradient-from), var(--gradient-via), var(--gradient-to))\",\n          backgroundSize: \"250% 100%, 100% 100%\",\n          backgroundRepeat: \"no-repeat\",\n          animation: \"nk-shine 3.5s ease-in-out infinite\",\n        }\n      : undefined;\n  return (\n    <Comp\n      data-slot=\"gradient-text\"\n      className={cn(\n        \"text-gradient\",\n        animate === \"pan\" && \"gradient-animate [--gradient-angle:90deg]\",\n        animate !== \"none\" && \"motion-reduce:[animation:none]\",\n        className\n      )}\n      style={{ ...shine, ...style }}\n      {...props}\n    />\n  );\n}\n"
+    }
+  ]
+}

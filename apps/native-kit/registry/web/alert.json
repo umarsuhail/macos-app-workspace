@@ -1,6 +1,7 @@
 {
   "name": "alert",
   "kind": "component",
+  "category": "Feedback",
   "title": "Alert",
   "description": "A callout for info, success, warnings and errors.",
   "platform": "web",

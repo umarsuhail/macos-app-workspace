@@ -1,0 +1,43 @@
+# Release notes
+
+## 2026-12-15 — Native Kit 2.0
+
+### Gradient themes
+- Eight new themes built around a signature gradient: lagoon, dawn, iris and copper (light); nebula, borealis, ember and obsidian (dark). Every existing theme also gets a gradient, for 16 in total.
+- Contrast is checked for every gradient stop: at least 4.5:1 against the text on it and 3:1 against the theme background.
+- New utilities that follow the active theme: `bg-gradient`, `bg-gradient-soft`, `bg-mesh`, `text-gradient`, `border-gradient` (works on glass), `glow`, `glow-sm`, `shine`, `gradient-animate`, and the colors `gradient-from`, `gradient-via`, `gradient-to`, `gradient-foreground`.
+
+### Components
+- Upgraded:
+  - Button: 14 variants, including gradient, glow, shine, soft and gradient-outline; seven sizes; pills.
+  - Badge: gradient, shine, soft, glass and gradient-outline styles, plus status dots.
+  - Card: elevated, outline, soft, gradient and glow variants, plus interactive cards.
+  - Input: filled, underline and glass styles, icons and sizes.
+  - Tabs: a sliding indicator in four styles.
+  - Avatar: gradient rings, presence dots, square avatars and avatar groups.
+- New (30):
+  - Overlays and actions: Popover, Tooltip, Dropdown Menu, Select, Sheet, Command Palette (⌘K).
+  - Forms: Slider, Radio Group (with selectable cards), Segmented Control, Input OTP.
+  - Data and navigation: Accordion, Table, Stat with Sparkline, Timeline, Stepper, Pagination, Breadcrumb, Kbd.
+  - Feedback and layout: Progress (bars and rings), Spinner (six styles), Carousel, Bento Grid, Marquee.
+  - Text and effects: Gradient Text, Typewriter, Text Reveal, Word Rotate, Number Ticker, Border Beam, Tilt, and backgrounds (grid, dots, gradient mesh, film grain, meteors).
+- Popovers, tooltips, menus and selects open in the browser's top layer, so they are never clipped by a window or a scroll area.
+- Every component follows the theme and the solid / glass / frosted material.
+- Animations stop for people who prefer reduced motion.
+
+### Native Kit app
+- The sidebar groups components into eleven categories, including Animation for the Dotmotion-powered components.
+- ⌘K opens search over components, guides, templates and themes while the window has focus. Elsewhere the desktop's own launcher still opens.
+- Breadcrumbs, a theme menu with gradient swatches, and a Solid / Glass / Frosted switch.
+- Component pages have:
+  - live examples that flip between preview and copyable code;
+  - an API table, the install command and the full source;
+  - previous / next links;
+  - an "On this page" list on wide windows.
+- The Animation components keep their Dotmotion playground.
+- New pages:
+  - an overview page;
+  - an "All components" page with live thumbnails;
+  - a Templates page;
+  - a Gradients guide;
+  - a redesigned Themes page with live previews.

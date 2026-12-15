@@ -1,6 +1,7 @@
 {
   "name": "dashboard-glass",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass dashboard",
   "description": "Sidebar, stat cards, a bar chart with ranges, activity feed and tasks.",
   "platform": "web",

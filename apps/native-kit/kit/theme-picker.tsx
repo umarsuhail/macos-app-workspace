@@ -4,6 +4,7 @@
  * ThemeSelect — a compact dropdown for headers.
  * MaterialPicker — Solid / Glass / Frosted segmented control.
  */
+import * as React from "react";
 import { useTheme, type ThemeSetting } from "./theme";
 import { materials, themes, type ThemeName } from "./themes";
 import { cn } from "./utils";
@@ -18,6 +19,7 @@ export type ThemePickerProps = {
 
 function Swatch({ name }: { name: ThemeName }) {
   const c = themes[name].colors;
+  const g = themes[name].gradient;
   return (
     <span
       className="flex h-10 w-16 overflow-hidden rounded-md border"
@@ -27,8 +29,17 @@ function Swatch({ name }: { name: ThemeName }) {
         <span className="h-1.5 rounded-full" style={{ backgroundColor: c.foreground, opacity: 0.8 }} />
         <span className="h-1.5 w-2/3 rounded-full" style={{ backgroundColor: c.mutedForeground }} />
       </span>
-      <span className="w-3" style={{ backgroundColor: c.primary }} />
-      <span className="w-3" style={{ backgroundColor: c.accent }} />
+      {themes[name].kind === "gradient" ? (
+        <span
+          className="w-6"
+          style={{ backgroundImage: `linear-gradient(160deg, ${g.from}, ${g.via}, ${g.to})` }}
+        />
+      ) : (
+        <>
+          <span className="w-3" style={{ backgroundColor: c.primary }} />
+          <span className="w-3" style={{ backgroundColor: c.accent }} />
+        </>
+      )}
     </span>
   );
 }

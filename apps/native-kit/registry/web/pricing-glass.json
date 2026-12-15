@@ -1,6 +1,7 @@
 {
   "name": "pricing-glass",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass pricing",
   "description": "Three plans, a monthly/yearly switch and a spotlight on the featured plan.",
   "platform": "web",

@@ -1,0 +1,19 @@
+{
+  "name": "number-ticker",
+  "kind": "component",
+  "category": "Typography",
+  "title": "Number Ticker",
+  "description": "Numbers that count up when they come into view.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "number-ticker.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * NumberTicker — counts up to a number when it scrolls into view, and animates\n * between values when it changes. Screen readers get the final number.\n *\n *   <NumberTicker value={18420} />\n *   <NumberTicker value={4.9} decimals={1} suffix=\"★\" />\n *   <NumberTicker value={48210} format={{ style: \"currency\", currency: \"USD\", maximumFractionDigits: 0 }} />\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type NumberTickerProps = {\n  value: number;\n  /** Starting number for the first count. Default 0. */\n  from?: number;\n  /** Seconds. Default 1.6. */\n  duration?: number;\n  decimals?: number;\n  /** Intl.NumberFormat options (currency, percent, compact…). */\n  format?: Intl.NumberFormatOptions;\n  locale?: string;\n  prefix?: string;\n  suffix?: string;\n  /** Wait until it's on screen. Default true. */\n  startOnView?: boolean;\n  className?: string;\n};\n\nexport function NumberTicker({\n  value,\n  from = 0,\n  duration = 1.6,\n  decimals = 0,\n  format,\n  locale,\n  prefix = \"\",\n  suffix = \"\",\n  startOnView = true,\n  className,\n}: NumberTickerProps) {\n  const ref = React.useRef<HTMLSpanElement>(null);\n  const shown = React.useRef(from);\n  const fmt = React.useMemo(\n    () => new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, ...format }),\n    [locale, decimals, format]\n  );\n  const text = (n: number) => `${prefix}${fmt.format(n)}${suffix}`;\n\n  React.useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    let raf = 0;\n    const run = () => {\n      const start = shown.current;\n      if (window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches || start === value) {\n        shown.current = value;\n        el.textContent = `${prefix}${fmt.format(value)}${suffix}`;\n        return;\n      }\n      const t0 = performance.now();\n      const tick = (now: number) => {\n        const t = Math.min(1, (now - t0) / (duration * 1000));\n        const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);\n        shown.current = start + (value - start) * eased;\n        el.textContent = `${prefix}${fmt.format(shown.current)}${suffix}`;\n        if (t < 1) raf = requestAnimationFrame(tick);\n      };\n      raf = requestAnimationFrame(tick);\n    };\n    if (!startOnView) {\n      run();\n      return () => cancelAnimationFrame(raf);\n    }\n    const io = new IntersectionObserver(\n      (entries) => {\n        if (entries.some((e) => e.isIntersecting)) {\n          io.disconnect();\n          run();\n        }\n      },\n      { threshold: 0.2 }\n    );\n    io.observe(el);\n    return () => {\n      io.disconnect();\n      cancelAnimationFrame(raf);\n    };\n  }, [value, duration, fmt, prefix, suffix, startOnView]);\n\n  return (\n    <span data-slot=\"number-ticker\" className={cn(\"tabular-nums\", className)}>\n      <span ref={ref} aria-hidden=\"true\">\n        {text(from)}\n      </span>\n      <span className=\"sr-only\">{text(value)}</span>\n    </span>\n  );\n}\n"
+    }
+  ]
+}

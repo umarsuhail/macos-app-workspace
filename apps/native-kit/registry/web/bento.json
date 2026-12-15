@@ -1,0 +1,19 @@
+{
+  "name": "bento",
+  "kind": "component",
+  "category": "Layout",
+  "title": "Bento Grid",
+  "description": "Feature cards in mixed sizes with hover motion, as on product homepages.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "bento.tsx",
+      "type": "component",
+      "content": "/**\n * Bento — a grid of feature cards in mixed sizes, as on product homepages.\n *\n *   <BentoGrid>\n *     <BentoCard className=\"sm:col-span-2\" title=\"Themes\" description=\"16 of them\" icon={<Palette />} background={<GradientMesh />} />\n *     <BentoCard title=\"Glass\" description=\"Three materials\" />\n *   </BentoGrid>\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport function BentoGrid({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"bento-grid\"\n      className={cn(\"grid auto-rows-[minmax(11rem,auto)] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3\", className)}\n      {...props}\n    />\n  );\n}\n\nconst variants = {\n  default: \"surface border\",\n  gradient: \"surface border border-gradient\",\n  glow: \"surface border border-gradient glow\",\n  soft: \"border border-border/60 bg-gradient-soft\",\n};\n\nexport type BentoCardProps = Omit<React.ComponentProps<\"div\">, \"title\"> & {\n  title: React.ReactNode;\n  description?: React.ReactNode;\n  icon?: React.ReactNode;\n  /** Decoration behind the text: a pattern, mesh, image or illustration. */\n  background?: React.ReactNode;\n  /** A link or button revealed on hover (always shown on touch screens). */\n  cta?: React.ReactNode;\n  variant?: keyof typeof variants;\n};\n\nexport function BentoCard({ title, description, icon, background, cta, variant = \"default\", className, children, ...props }: BentoCardProps) {\n  return (\n    <div\n      data-slot=\"bento-card\"\n      className={cn(\n        \"group/bento relative isolate flex flex-col justify-end overflow-hidden rounded-2xl p-6 text-card-foreground\",\n        \"transition-[transform,box-shadow] duration-300 hover:shadow-xl hover:shadow-black/[0.06] dark:hover:shadow-black/40\",\n        variants[variant],\n        className\n      )}\n      {...props}\n    >\n      {background ? (\n        <div className=\"absolute inset-0 -z-10 transition-transform duration-500 ease-out group-hover/bento:scale-105 motion-reduce:transition-none\">\n          {background}\n        </div>\n      ) : null}\n      {children}\n      <div className=\"flex flex-col gap-1.5 transition-transform duration-300 ease-out group-hover/bento:-translate-y-1 motion-reduce:transition-none\">\n        {icon ? (\n          <span className=\"mb-2 flex size-10 items-center justify-center rounded-xl bg-gradient text-gradient-foreground shadow-sm [&_svg]:size-5\">\n            {icon}\n          </span>\n        ) : null}\n        <h3 className=\"text-base font-semibold tracking-tight\">{title}</h3>\n        {description ? <p className=\"max-w-sm text-sm text-muted-foreground\">{description}</p> : null}\n        {cta ? (\n          <div className=\"mt-2 transition-opacity duration-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/bento:opacity-100 [@media(hover:hover)]:group-focus-within/bento:opacity-100\">\n            {cta}\n          </div>\n        ) : null}\n      </div>\n    </div>\n  );\n}\n"
+    }
+  ]
+}

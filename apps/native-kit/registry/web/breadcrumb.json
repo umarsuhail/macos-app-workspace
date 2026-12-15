@@ -1,0 +1,19 @@
+{
+  "name": "breadcrumb",
+  "kind": "component",
+  "category": "Navigation",
+  "title": "Breadcrumb",
+  "description": "Where a page sits, with Next.js Link support and collapsing.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "breadcrumb.tsx",
+      "type": "component",
+      "content": "/**\n * Breadcrumb — where a page sits in the hierarchy.\n *\n *   import Link from \"next/link\";\n *   <Breadcrumb linkAs={Link} items={[{ label: \"Home\", href: \"/\" }, { label: \"Docs\", href: \"/docs\" }, { label: \"Button\" }]} />\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type BreadcrumbItem = { label: React.ReactNode; href?: string; icon?: React.ReactNode };\n\nexport type BreadcrumbProps = {\n  items: BreadcrumbItem[];\n  /** \"chevron\" (default), \"slash\" or \"dot\". */\n  separator?: \"chevron\" | \"slash\" | \"dot\";\n  /** Collapse the middle into \"…\" when there are more items than this. */\n  maxItems?: number;\n  /** The link component, e.g. Next.js Link. Default <a>. */\n  linkAs?: React.ElementType;\n  className?: string;\n};\n\nfunction Separator({ kind }: { kind: NonNullable<BreadcrumbProps[\"separator\"]> }) {\n  if (kind === \"slash\") return <span className=\"text-muted-foreground/50\">/</span>;\n  if (kind === \"dot\") return <span className=\"size-1 rounded-full bg-muted-foreground/50\" />;\n  return (\n    <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\" strokeLinejoin=\"round\" className=\"size-3.5 text-muted-foreground/60\">\n      <path d=\"m9 18 6-6-6-6\" />\n    </svg>\n  );\n}\n\nexport function Breadcrumb({ items, separator = \"chevron\", maxItems, linkAs: LinkComp = \"a\", className }: BreadcrumbProps) {\n  let shown: (BreadcrumbItem | \"…\")[] = items;\n  if (maxItems && items.length > maxItems && maxItems >= 2) shown = [items[0], \"…\", ...items.slice(items.length - (maxItems - 1))];\n  return (\n    <nav aria-label=\"Breadcrumb\" data-slot=\"breadcrumb\" className={className}>\n      <ol className=\"flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground\">\n        {shown.map((item, i) => {\n          const last = i === shown.length - 1;\n          return (\n            <li key={i} className=\"inline-flex items-center gap-1.5\">\n              {item === \"…\" ? (\n                <span aria-label=\"More pages\">…</span>\n              ) : last || !item.href ? (\n                <span aria-current={last ? \"page\" : undefined} className={cn(\"inline-flex items-center gap-1.5 [&_svg]:size-3.5\", last && \"font-medium text-foreground\")}>\n                  {item.icon}\n                  {item.label}\n                </span>\n              ) : (\n                <LinkComp href={item.href} className=\"inline-flex items-center gap-1.5 rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5\">\n                  {item.icon}\n                  {item.label}\n                </LinkComp>\n              )}\n              {!last ? (\n                <span aria-hidden=\"true\" className=\"inline-flex items-center\">\n                  <Separator kind={separator} />\n                </span>\n              ) : null}\n            </li>\n          );\n        })}\n      </ol>\n    </nav>\n  );\n}\n"
+    }
+  ]
+}

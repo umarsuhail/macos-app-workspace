@@ -83,7 +83,8 @@ export default function Home() {
   }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setLauncherOpen(v => !v); }
+      // An app that handles ⌘K itself (e.g. its own search) marks the event handled
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !event.defaultPrevented) { event.preventDefault(); setLauncherOpen(v => !v); }
       if (event.key === "Escape") setLauncherOpen(false);
     };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);

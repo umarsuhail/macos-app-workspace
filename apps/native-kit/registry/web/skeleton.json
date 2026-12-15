@@ -1,6 +1,7 @@
 {
   "name": "skeleton",
   "kind": "component",
+  "category": "Feedback",
   "title": "Skeleton",
   "description": "A pulsing placeholder while content loads.",
   "platform": "web",

@@ -1,6 +1,7 @@
 {
   "name": "text",
   "kind": "component",
+  "category": "Typography",
   "title": "Text",
   "description": "Typography presets: headings, paragraph, lead, muted and more.",
   "platform": "native",
