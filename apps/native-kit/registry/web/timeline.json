@@ -1,0 +1,19 @@
+{
+  "name": "timeline",
+  "kind": "component",
+  "category": "Data display",
+  "title": "Timeline",
+  "description": "A feed of events with dots, icons, a gradient line or cards.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "timeline.tsx",
+      "type": "component",
+      "content": "/**\n * Timeline — a vertical feed of events: activity, changelogs, order tracking.\n *\n *   <Timeline items={[{ title: \"Deployed\", time: \"2m ago\", tone: \"success\" }, …]} variant=\"gradient\" />\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst tones = {\n  default: \"bg-muted-foreground\",\n  primary: \"bg-primary\",\n  success: \"bg-success\",\n  warning: \"bg-warning\",\n  destructive: \"bg-destructive\",\n  info: \"bg-info\",\n  gradient: \"bg-gradient\",\n};\n\nexport type TimelineItem = {\n  title: React.ReactNode;\n  description?: React.ReactNode;\n  /** When it happened, shown on the right (or below on cards). */\n  time?: React.ReactNode;\n  /** An icon in a bubble instead of a dot. */\n  icon?: React.ReactNode;\n  tone?: keyof typeof tones;\n};\n\nexport type TimelineProps = {\n  items: TimelineItem[];\n  /** \"default\" (a quiet line), \"gradient\" (the line is the theme gradient) or \"cards\" (each event in a card). */\n  variant?: \"default\" | \"gradient\" | \"cards\";\n  className?: string;\n};\n\nexport function Timeline({ items, variant = \"default\", className }: TimelineProps) {\n  return (\n    <ol data-slot=\"timeline\" className={cn(\"relative grid gap-0\", className)}>\n      {items.map((item, i) => {\n        const last = i === items.length - 1;\n        return (\n          <li key={i} className=\"relative flex gap-4 pb-6 last:pb-0\">\n            {!last ? (\n              <span\n                aria-hidden=\"true\"\n                className={cn(\n                  \"absolute left-[15px] top-8 bottom-0 w-px\",\n                  variant === \"gradient\" ? \"bg-gradient [--gradient-angle:180deg]\" : \"bg-border\"\n                )}\n              />\n            ) : null}\n            <span className=\"relative z-10 flex size-8 shrink-0 items-center justify-center\">\n              {item.icon ? (\n                <span\n                  className={cn(\n                    \"flex size-8 items-center justify-center rounded-full ring-4 ring-background [&_svg]:size-4\",\n                    item.tone === \"gradient\" ? \"bg-gradient text-gradient-foreground\" : \"surface-muted text-foreground\"\n                  )}\n                >\n                  {item.icon}\n                </span>\n              ) : (\n                <span className={cn(\"size-2.5 rounded-full ring-4 ring-background\", tones[item.tone ?? (variant === \"gradient\" ? \"gradient\" : \"default\")])} />\n              )}\n            </span>\n            <div className={cn(\"min-w-0 flex-1 pt-1\", variant === \"cards\" && \"surface -mt-0.5 rounded-xl border p-4\")}>\n              <div className={cn(\"flex items-baseline gap-3\", variant === \"cards\" && \"flex-col gap-0.5 sm:flex-row sm:gap-3\")}>\n                <div className=\"min-w-0 flex-1 text-sm font-medium text-foreground\">{item.title}</div>\n                {item.time ? <time className=\"shrink-0 text-xs text-muted-foreground\">{item.time}</time> : null}\n              </div>\n              {item.description ? <div className=\"mt-1 text-sm text-muted-foreground\">{item.description}</div> : null}\n            </div>\n          </li>\n        );\n      })}\n    </ol>\n  );\n}\n"
+    }
+  ]
+}

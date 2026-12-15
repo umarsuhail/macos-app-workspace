@@ -1,6 +1,7 @@
 {
   "name": "separator",
   "kind": "component",
+  "category": "Layout",
   "title": "Separator",
   "description": "A thin horizontal or vertical line.",
   "platform": "native",

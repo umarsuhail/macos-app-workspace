@@ -1,0 +1,20 @@
+{
+  "name": "tooltip",
+  "kind": "component",
+  "category": "Overlays",
+  "title": "Tooltip",
+  "description": "Short labels on hover and focus, in inverted, glass and gradient styles.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core",
+    "popover"
+  ],
+  "files": [
+    {
+      "path": "tooltip.tsx",
+      "type": "component",
+      "content": "\"use client\";\n/**\n * Tooltip — a short label on hover or keyboard focus. Opens in the top layer,\n * so it's never clipped; Esc hides it. Wrap one focusable element:\n *\n *   <Tooltip content=\"Copy link\"><Button size=\"icon\" aria-label=\"Copy link\">…</Button></Tooltip>\n */\nimport * as React from \"react\";\nimport { placeFloating, type Align, type Side } from \"./popover\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  /** Inverted: dark on light themes, light on dark themes. */\n  default: \"bg-foreground text-background\",\n  glass: \"material-glass surface border text-foreground\",\n  gradient: \"bg-gradient text-gradient-foreground\",\n};\n\nexport type TooltipProps = {\n  content: React.ReactNode;\n  children: React.ReactElement<{ \"aria-describedby\"?: string }>;\n  side?: Side;\n  align?: Align;\n  /** Wait this long on hover before showing, in ms. Default 250. */\n  delay?: number;\n  variant?: keyof typeof variants;\n  className?: string;\n};\n\nexport function Tooltip({ content, children, side = \"top\", align = \"center\", delay = 250, variant = \"default\", className }: TooltipProps) {\n  const id = React.useId();\n  const anchorRef = React.useRef<HTMLSpanElement>(null);\n  const tipRef = React.useRef<HTMLSpanElement>(null);\n  const timer = React.useRef<number | undefined>(undefined);\n\n  const show = (wait: number) => {\n    window.clearTimeout(timer.current);\n    timer.current = window.setTimeout(() => {\n      const tip = tipRef.current;\n      const anchor = anchorRef.current;\n      if (!tip || !anchor) return;\n      if (!tip.matches(\":popover-open\")) tip.showPopover();\n      placeFloating(anchor.getBoundingClientRect(), tip, side, align, 6);\n    }, wait);\n  };\n  const hide = () => {\n    window.clearTimeout(timer.current);\n    if (tipRef.current?.matches(\":popover-open\")) tipRef.current.hidePopover();\n  };\n\n  React.useEffect(() => () => window.clearTimeout(timer.current), []);\n\n  return (\n    <span\n      ref={anchorRef}\n      data-slot=\"tooltip\"\n      className=\"inline-flex\"\n      onPointerEnter={(e) => e.pointerType !== \"touch\" && show(delay)}\n      onPointerLeave={hide}\n      onFocus={() => show(0)}\n      onBlur={hide}\n      onKeyDown={(e) => e.key === \"Escape\" && hide()}\n    >\n      {React.cloneElement(children, { \"aria-describedby\": id })}\n      <span\n        ref={tipRef}\n        id={id}\n        role=\"tooltip\"\n        popover=\"manual\"\n        className={cn(\n          \"pointer-events-none inset-auto m-0 block [&:not(:popover-open)]:hidden max-w-64 rounded-md px-2.5 py-1.5 text-xs font-medium leading-snug shadow-lg\",\n          \"[&:popover-open]:animate-pop-in data-[side=top]:[--nk-pop-y:3px] data-[side=bottom]:[--nk-pop-y:-3px]\",\n          variants[variant],\n          className\n        )}\n      >\n        {content}\n      </span>\n    </span>\n  );\n}\n"
+    }
+  ]
+}

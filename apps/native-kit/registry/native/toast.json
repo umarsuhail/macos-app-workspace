@@ -1,6 +1,7 @@
 {
   "name": "toast",
   "kind": "component",
+  "category": "Feedback",
   "title": "Toast",
   "description": "Short messages that pop up and disappear.",
   "platform": "native",

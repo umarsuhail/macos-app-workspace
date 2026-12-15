@@ -1,6 +1,7 @@
 {
   "name": "theme-picker",
   "kind": "component",
+  "category": "Theming",
   "title": "Theme Picker",
   "description": "Swatches (and on web a dropdown) to switch themes.",
   "platform": "native",

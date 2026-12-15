@@ -1,6 +1,7 @@
 {
   "name": "dialog",
   "kind": "component",
+  "category": "Overlays",
   "title": "Dialog",
   "description": "A modal window for confirmations and short forms.",
   "platform": "web",

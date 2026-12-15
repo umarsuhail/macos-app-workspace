@@ -1,0 +1,19 @@
+{
+  "name": "marquee",
+  "kind": "component",
+  "category": "Layout",
+  "title": "Marquee",
+  "description": "Endlessly scrolling rows or columns for logos and testimonials.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "marquee.tsx",
+      "type": "component",
+      "content": "/**\n * Marquee — content that scrolls by forever: logo walls, testimonials, tickers.\n *\n *   <Marquee pauseOnHover fade>{logos}</Marquee>\n *   <Marquee vertical reverse duration={40}>{quotes}</Marquee>\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type MarqueeProps = {\n  children: React.ReactNode;\n  /** Seconds for one loop. Default 30. */\n  duration?: number;\n  /** Space between items, any CSS length. Default \"1rem\". */\n  gap?: string;\n  reverse?: boolean;\n  pauseOnHover?: boolean;\n  vertical?: boolean;\n  /** Fade the edges out. Default true. */\n  fade?: boolean;\n  className?: string;\n};\n\nexport function Marquee({ children, duration = 30, gap = \"1rem\", reverse, pauseOnHover, vertical, fade = true, className }: MarqueeProps) {\n  const mask = vertical\n    ? \"linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)\"\n    : \"linear-gradient(to right, transparent, #000 10%, #000 90%, transparent)\";\n  return (\n    <div\n      data-slot=\"marquee\"\n      className={cn(\"group/marquee flex overflow-hidden\", vertical ? \"flex-col\" : \"flex-row\", className)}\n      style={{ \"--nk-gap\": gap, gap, ...(fade ? { maskImage: mask, WebkitMaskImage: mask } : {}) } as React.CSSProperties}\n    >\n      {[0, 1].map((copy) => (\n        <div\n          key={copy}\n          aria-hidden={copy === 1 || undefined}\n          className={cn(\n            \"flex shrink-0 justify-around motion-reduce:animate-none\",\n            vertical ? \"flex-col animate-marquee-vertical\" : \"flex-row animate-marquee\",\n            pauseOnHover && \"group-hover/marquee:[animation-play-state:paused]\"\n          )}\n          style={{ gap, animationDuration: `${duration}s`, animationDirection: reverse ? \"reverse\" : undefined }}\n        >\n          {children}\n        </div>\n      ))}\n    </div>\n  );\n}\n"
+    }
+  ]
+}

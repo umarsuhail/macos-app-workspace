@@ -1,6 +1,7 @@
 {
   "name": "login-screen",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass login screen",
   "description": "A mobile sign-in screen with a glass card over an aurora.",
   "platform": "native",

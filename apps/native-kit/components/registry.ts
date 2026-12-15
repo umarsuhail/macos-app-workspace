@@ -6,14 +6,14 @@ export type Platform = "web" | "native";
 export type IndexEntry = {
   name: string;
   kind: "component" | "template";
-  /** "animation": the Dotmotion-powered components, listed on their own. */
-  category?: "animation";
+  category: string;
   title: string;
   description: string;
   registryDependencies: string[];
 };
 export type RegistryFile = { path: string; type: string; content: string };
 export type RegistryItem = IndexEntry & { platform: Platform; dependencies: string[]; files: RegistryFile[] };
+export type Component = IndexEntry & { platforms: Platform[] };
 
 import nativeIndex from "../registry/native/index.json";
 import webIndex from "../registry/web/index.json";
@@ -34,27 +34,37 @@ export function hasItem(platform: Platform, name: string) {
 // Each item's JSON is bundled as its own chunk and fetched when it's opened.
 export async function loadItem(platform: Platform, name: string): Promise<RegistryItem | null> {
   if (!hasItem(platform, name)) return null;
-  const loaded = platform === "web"
-    ? await import(`../registry/web/${name}.json`)
-    : await import(`../registry/native/${name}.json`);
+  const loaded = platform === "web" ? await import(`../registry/web/${name}.json`) : await import(`../registry/native/${name}.json`);
   return (loaded.default ?? loaded) as RegistryItem;
 }
 
-/** Components shown in the explorer: everything except core, the mobile demo and the animations. */
-export function getComponents(category?: "animation"): (IndexEntry & { platforms: Platform[] })[] {
-  const all = new Map<string, IndexEntry & { platforms: Platform[] }>();
+export const CATEGORY_ORDER = ["Actions", "Forms", "Data display", "Feedback", "Overlays", "Navigation", "Typography", "Layout", "Effects", "Animation", "Theming"];
+
+/** The Dotmotion-powered components are filed as "animation" by scripts/build-kit-motion.mjs. */
+const categoryOf = (c: string | undefined) => (c === "animation" ? "Animation" : (c ?? "Other"));
+
+/** Components (not core, demo screens or templates), with the platforms they exist on. */
+export const components: Component[] = (() => {
+  const all = new Map<string, Component>();
   for (const platform of ["web", "native"] as Platform[])
     for (const i of getIndex(platform)) {
-      if (i.kind === "template" || i.name === "core" || i.name === "demo" || i.category !== category) continue;
+      if (i.kind === "template" || i.name === "core" || i.name === "demo") continue;
       const seen = all.get(i.name);
       if (seen) seen.platforms.push(platform);
-      else all.set(i.name, { ...i, platforms: [platform] });
+      else all.set(i.name, { ...i, category: categoryOf(i.category), platforms: [platform] });
     }
-  return [...all.values()].sort((a, b) => a.title.localeCompare(b.title));
-}
+  return [...all.values()];
+})();
 
-export function getTemplates(): (IndexEntry & { platform: Platform })[] {
-  return (["web", "native"] as Platform[]).flatMap((platform) =>
-    getIndex(platform).filter((i) => i.kind === "template").map((i) => ({ ...i, platform }))
-  );
-}
+/** Components grouped by category, in nav order, alphabetical inside each. */
+export const categories: { name: string; items: Component[] }[] = CATEGORY_ORDER.map((name) => ({
+  name,
+  items: components.filter((c) => c.category === name).sort((a, b) => a.title.localeCompare(b.title)),
+})).filter((c) => c.items.length);
+
+/** Every component in nav order, for previous / next links. */
+export const orderedComponents = categories.flatMap((c) => c.items);
+
+export const templates: (IndexEntry & { platform: Platform })[] = (["web", "native"] as Platform[]).flatMap((platform) =>
+  getIndex(platform).filter((i) => i.kind === "template").map((i) => ({ ...i, platform }))
+);

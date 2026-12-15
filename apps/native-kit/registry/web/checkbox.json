@@ -1,6 +1,7 @@
 {
   "name": "checkbox",
   "kind": "component",
+  "category": "Forms",
   "title": "Checkbox",
   "description": "A checkbox with an optional label.",
   "platform": "web",

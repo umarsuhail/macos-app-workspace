@@ -1,6 +1,7 @@
 {
   "name": "login-glass",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass login",
   "description": "A sign-in page: glass card over an aurora, with passkey and magic-link options.",
   "platform": "web",

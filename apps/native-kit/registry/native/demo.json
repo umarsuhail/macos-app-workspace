@@ -1,6 +1,7 @@
 {
   "name": "demo",
   "kind": "component",
+  "category": "Core",
   "title": "Demo screen",
   "description": "A mobile screen showing every component.",
   "platform": "native",

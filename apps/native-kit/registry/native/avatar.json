@@ -1,8 +1,9 @@
 {
   "name": "avatar",
   "kind": "component",
+  "category": "Data display",
   "title": "Avatar",
-  "description": "Round picture with initials when there's no image.",
+  "description": "Pictures with initials fallback, gradient story rings, presence dots and overlapping groups.",
   "platform": "native",
   "dependencies": [],
   "registryDependencies": [

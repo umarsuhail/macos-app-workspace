@@ -4,6 +4,10 @@
  * Tailwind classes (bg-primary, text-muted-foreground, border-border …),
  * so switching the theme restyles the whole app instantly.
  *
+ * Every theme also has a signature gradient (bg-gradient, text-gradient,
+ * border-gradient, glow…). Classic themes use it as an accent; gradient
+ * themes are built around it.
+ *
  * Add your own: copy a block, rename it, change the hex values.
  */
 
@@ -33,9 +37,25 @@ export type ThemeColors = {
   ring: string;
 };
 
+/**
+ * Three stops and the text color that reads on them.
+ * Light themes use deep stops with white text; dark themes use luminous stops
+ * with dark text, so gradient text also reads on the theme's background.
+ */
+export type ThemeGradient = {
+  from: string;
+  via: string;
+  to: string;
+  /** Text and icons on top of the gradient. */
+  foreground: string;
+};
+
 export type ThemeDefinition = {
+  /** "classic" themes are flat; "gradient" themes are designed around their gradient. */
+  kind: "classic" | "gradient";
   /** Dark themes get light status-bar icons and darker glass. */
   dark: boolean;
+  gradient: ThemeGradient;
   /** Three colors for the <Aurora> background that glass blurs. */
   aurora: [string, string, string];
   colors: ThemeColors;
@@ -54,6 +74,8 @@ const status = {
 
 export const themes = {
   light: {
+    kind: "classic",
+    gradient: { from: "#4f46e5", via: "#9333ea", to: "#db2777", foreground: "#ffffff" },
     dark: false,
     aurora: ["#a5b4fc", "#f9a8d4", "#67e8f9"],
     colors: {
@@ -76,6 +98,8 @@ export const themes = {
     },
   },
   dark: {
+    kind: "classic",
+    gradient: { from: "#60a5fa", via: "#a78bfa", to: "#f472b6", foreground: "#0b0b14" },
     dark: true,
     aurora: ["#6366f1", "#db2777", "#0891b2"],
     colors: {
@@ -98,6 +122,8 @@ export const themes = {
     },
   },
   ocean: {
+    kind: "classic",
+    gradient: { from: "#1d4ed8", via: "#0369a1", to: "#0f766e", foreground: "#ffffff" },
     dark: false,
     aurora: ["#60a5fa", "#22d3ee", "#a78bfa"],
     colors: {
@@ -120,6 +146,8 @@ export const themes = {
     },
   },
   midnight: {
+    kind: "classic",
+    gradient: { from: "#2dd4bf", via: "#38bdf8", to: "#818cf8", foreground: "#04111f" },
     dark: true,
     aurora: ["#0ea5e9", "#6366f1", "#14b8a6"],
     colors: {
@@ -142,6 +170,8 @@ export const themes = {
     },
   },
   rose: {
+    kind: "classic",
+    gradient: { from: "#e11d48", via: "#c026d3", to: "#7c3aed", foreground: "#ffffff" },
     dark: false,
     aurora: ["#fb7185", "#f0abfc", "#fdba74"],
     colors: {
@@ -164,6 +194,8 @@ export const themes = {
     },
   },
   forest: {
+    kind: "classic",
+    gradient: { from: "#a3e635", via: "#4ade80", to: "#2dd4bf", foreground: "#052e16" },
     dark: true,
     aurora: ["#22c55e", "#14b8a6", "#a3e635"],
     colors: {
@@ -186,6 +218,8 @@ export const themes = {
     },
   },
   sunset: {
+    kind: "classic",
+    gradient: { from: "#b45309", via: "#c2410c", to: "#be185d", foreground: "#ffffff" },
     dark: false,
     aurora: ["#fb923c", "#f472b6", "#facc15"],
     colors: {
@@ -208,6 +242,8 @@ export const themes = {
     },
   },
   neon: {
+    kind: "classic",
+    gradient: { from: "#e879f9", via: "#a78bfa", to: "#22d3ee", foreground: "#12071f" },
     dark: true,
     aurora: ["#e879f9", "#22d3ee", "#8b5cf6"],
     colors: {
@@ -227,6 +263,200 @@ export const themes = {
       border: "#33204d",
       input: "#4a2f6b",
       ring: "#e879f9",
+    },
+  },
+
+  /* ---------- Gradient themes ---------- */
+  lagoon: {
+    kind: "gradient",
+    gradient: { from: "#0f766e", via: "#0369a1", to: "#4338ca", foreground: "#ffffff" },
+    dark: false,
+    aurora: ["#5eead4", "#7dd3fc", "#c4b5fd"],
+    colors: {
+      ...status,
+      background: "#f5fbfa",
+      foreground: "#0b2b29",
+      card: "#ffffff",
+      cardForeground: "#0b2b29",
+      primary: "#0f766e",
+      primaryForeground: "#ffffff",
+      secondary: "#d5f5ef",
+      secondaryForeground: "#115e59",
+      muted: "#ecf5f3",
+      mutedForeground: "#4a6461",
+      accent: "#e0f2fe",
+      accentForeground: "#0c4a6e",
+      border: "#d6e9e6",
+      input: "#bcd9d4",
+      ring: "#0f766e",
+    },
+  },
+  dawn: {
+    kind: "gradient",
+    gradient: { from: "#7e22ce", via: "#db2777", to: "#c2410c", foreground: "#ffffff" },
+    dark: false,
+    aurora: ["#f9a8d4", "#fdba74", "#c4b5fd"],
+    colors: {
+      ...status,
+      background: "#fffaf7",
+      foreground: "#2b1220",
+      card: "#ffffff",
+      cardForeground: "#2b1220",
+      primary: "#be185d",
+      primaryForeground: "#ffffff",
+      secondary: "#fde5ee",
+      secondaryForeground: "#9d174d",
+      muted: "#fbf1ef",
+      mutedForeground: "#7a5361",
+      accent: "#ffedd5",
+      accentForeground: "#9a3412",
+      border: "#f6dfe2",
+      input: "#efc6cf",
+      ring: "#be185d",
+    },
+  },
+  iris: {
+    kind: "gradient",
+    gradient: { from: "#4f46e5", via: "#7c3aed", to: "#c026d3", foreground: "#ffffff" },
+    dark: false,
+    aurora: ["#a5b4fc", "#d8b4fe", "#f9a8d4"],
+    colors: {
+      ...status,
+      background: "#faf9ff",
+      foreground: "#1e1b4b",
+      card: "#ffffff",
+      cardForeground: "#1e1b4b",
+      primary: "#6d28d9",
+      primaryForeground: "#ffffff",
+      secondary: "#ede9fe",
+      secondaryForeground: "#5b21b6",
+      muted: "#f3f1fd",
+      mutedForeground: "#5c5885",
+      accent: "#e0e7ff",
+      accentForeground: "#3730a3",
+      border: "#e4e1fa",
+      input: "#cfc9f3",
+      ring: "#6d28d9",
+    },
+  },
+  copper: {
+    kind: "gradient",
+    gradient: { from: "#a16207", via: "#b45309", to: "#9f1239", foreground: "#ffffff" },
+    dark: false,
+    aurora: ["#fcd34d", "#fdba74", "#fda4af"],
+    colors: {
+      ...status,
+      background: "#fcfaf6",
+      foreground: "#2a2118",
+      card: "#ffffff",
+      cardForeground: "#2a2118",
+      primary: "#b45309",
+      primaryForeground: "#ffffff",
+      secondary: "#f6ead7",
+      secondaryForeground: "#7c4a12",
+      muted: "#f4efe6",
+      mutedForeground: "#6b5d4c",
+      accent: "#fbe9d7",
+      accentForeground: "#7c2d12",
+      border: "#ece3d4",
+      input: "#dccdb6",
+      ring: "#b45309",
+    },
+  },
+  nebula: {
+    kind: "gradient",
+    gradient: { from: "#818cf8", via: "#c084fc", to: "#f472b6", foreground: "#0f0a1f" },
+    dark: true,
+    aurora: ["#7c3aed", "#db2777", "#2563eb"],
+    colors: {
+      ...status,
+      background: "#0b0816",
+      foreground: "#ece8ff",
+      card: "#120e22",
+      cardForeground: "#ece8ff",
+      primary: "#a78bfa",
+      primaryForeground: "#160b33",
+      secondary: "#1f1838",
+      secondaryForeground: "#ece8ff",
+      muted: "#1a1530",
+      mutedForeground: "#a59cc8",
+      accent: "#2a2050",
+      accentForeground: "#e9e3ff",
+      border: "#261e44",
+      input: "#352b5c",
+      ring: "#a78bfa",
+    },
+  },
+  borealis: {
+    kind: "gradient",
+    gradient: { from: "#34d399", via: "#22d3ee", to: "#818cf8", foreground: "#031b16" },
+    dark: true,
+    aurora: ["#10b981", "#06b6d4", "#6366f1"],
+    colors: {
+      ...status,
+      background: "#06110f",
+      foreground: "#e3fbf3",
+      card: "#0b1a17",
+      cardForeground: "#e3fbf3",
+      primary: "#34d399",
+      primaryForeground: "#022c22",
+      secondary: "#12261f",
+      secondaryForeground: "#d1fae5",
+      muted: "#0f211c",
+      mutedForeground: "#86b3a5",
+      accent: "#123236",
+      accentForeground: "#ccfbf1",
+      border: "#17302a",
+      input: "#224238",
+      ring: "#34d399",
+    },
+  },
+  ember: {
+    kind: "gradient",
+    gradient: { from: "#fcd34d", via: "#fb923c", to: "#fb7185", foreground: "#2a0a04" },
+    dark: true,
+    aurora: ["#f97316", "#e11d48", "#f59e0b"],
+    colors: {
+      ...status,
+      background: "#100a08",
+      foreground: "#fdeee6",
+      card: "#1a110d",
+      cardForeground: "#fdeee6",
+      primary: "#fb923c",
+      primaryForeground: "#2a0f04",
+      secondary: "#2a1a13",
+      secondaryForeground: "#fdeee6",
+      muted: "#22160f",
+      mutedForeground: "#c19a86",
+      accent: "#3a1d14",
+      accentForeground: "#fed7aa",
+      border: "#2e1d15",
+      input: "#44291d",
+      ring: "#fb923c",
+    },
+  },
+  obsidian: {
+    kind: "gradient",
+    gradient: { from: "#fafafa", via: "#a1a1aa", to: "#e4e4e7", foreground: "#09090b" },
+    dark: true,
+    aurora: ["#52525b", "#a1a1aa", "#3f3f46"],
+    colors: {
+      ...status,
+      background: "#050505",
+      foreground: "#f4f4f5",
+      card: "#0e0e10",
+      cardForeground: "#f4f4f5",
+      primary: "#f4f4f5",
+      primaryForeground: "#0a0a0a",
+      secondary: "#1c1c1f",
+      secondaryForeground: "#f4f4f5",
+      muted: "#18181b",
+      mutedForeground: "#a1a1aa",
+      accent: "#232327",
+      accentForeground: "#fafafa",
+      border: "#232326",
+      input: "#34343a",
+      ring: "#d4d4d8",
     },
   },
 } satisfies Record<string, ThemeDefinition>;

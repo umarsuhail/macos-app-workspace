@@ -1,8 +1,9 @@
 {
   "name": "tabs",
   "kind": "component",
+  "category": "Navigation",
   "title": "Tabs",
-  "description": "Switch between panels of content.",
+  "description": "Panels with a sliding indicator, in segmented, underline, pill and gradient styles.",
   "platform": "native",
   "dependencies": [],
   "registryDependencies": [
