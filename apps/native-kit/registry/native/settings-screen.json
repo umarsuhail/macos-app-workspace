@@ -1,6 +1,7 @@
 {
   "name": "settings-screen",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass settings screen",
   "description": "Profile, notification switches, theme and material pickers, sign out.",
   "platform": "native",

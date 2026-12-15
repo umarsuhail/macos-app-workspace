@@ -1,0 +1,19 @@
+{
+  "name": "border-beam",
+  "kind": "component",
+  "category": "Effects",
+  "title": "Border Beam",
+  "description": "A beam of light that travels around a border.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "border-beam.tsx",
+      "type": "component",
+      "content": "/**\n * BorderBeam — a beam of light that travels around an element's border.\n * Put it inside any positioned, rounded element:\n *\n *   <Card className=\"relative\">…<BorderBeam /></Card>\n */\nimport * as React from \"react\";\nimport { cn } from \"./utils\";\n\nexport type BorderBeamProps = {\n  /** Seconds for one lap. Default 6. */\n  duration?: number;\n  /** Border width in px. Default 1.5. */\n  width?: number;\n  /** How much of the border the beam covers, 0–1. Default 0.25. */\n  length?: number;\n  /** Run counter-clockwise. */\n  reverse?: boolean;\n  /** Start part-way round, in seconds — to offset two beams. */\n  delay?: number;\n  className?: string;\n};\n\nexport function BorderBeam({ duration = 6, width = 1.5, length = 0.25, reverse, delay = 0, className }: BorderBeamProps) {\n  const start = Math.round((1 - length) * 360);\n  return (\n    <span\n      aria-hidden=\"true\"\n      data-slot=\"border-beam\"\n      className={cn(\"pointer-events-none absolute inset-0 rounded-[inherit] animate-beam motion-reduce:animate-none\", className)}\n      style={{\n        padding: width,\n        background: `conic-gradient(from var(--nk-angle), transparent 0deg, transparent ${start}deg, var(--gradient-from) ${start + (360 - start) * 0.35}deg, var(--gradient-via) ${start + (360 - start) * 0.7}deg, var(--gradient-to) 360deg)`,\n        mask: \"linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)\",\n        WebkitMask: \"linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)\",\n        WebkitMaskComposite: \"xor\",\n        animationDuration: `${duration}s`,\n        animationDirection: reverse ? \"reverse\" : undefined,\n        animationDelay: delay ? `${-delay}s` : undefined,\n      }}\n    />\n  );\n}\n"
+    }
+  ]
+}

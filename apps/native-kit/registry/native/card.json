@@ -1,8 +1,9 @@
 {
   "name": "card",
   "kind": "component",
+  "category": "Data display",
   "title": "Card",
-  "description": "A surface with header, title, description, content and footer.",
+  "description": "A surface with header, content and footer, in six variants including gradient border and glow.",
   "platform": "native",
   "dependencies": [],
   "registryDependencies": [

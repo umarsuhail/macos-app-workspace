@@ -4,6 +4,7 @@
     {
       "name": "core",
       "kind": "component",
+      "category": "Core",
       "title": "Core",
       "description": "Themes, materials (solid/glass/frosted), ThemeProvider and the cn() helper. Installed automatically.",
       "registryDependencies": []
@@ -11,8 +12,9 @@
     {
       "name": "button",
       "kind": "component",
+      "category": "Actions",
       "title": "Button",
-      "description": "Eight variants, four sizes and a loading state.",
+      "description": "Fourteen variants — gradient, glow, shine, soft, glass and more — seven sizes, pills and a loading state.",
       "registryDependencies": [
         "core"
       ]
@@ -20,8 +22,9 @@
     {
       "name": "card",
       "kind": "component",
+      "category": "Data display",
       "title": "Card",
-      "description": "A surface with header, title, description, content and footer.",
+      "description": "A surface with header, content and footer, in six variants including gradient border and glow.",
       "registryDependencies": [
         "core"
       ]
@@ -29,8 +32,9 @@
     {
       "name": "input",
       "kind": "component",
+      "category": "Forms",
       "title": "Input",
-      "description": "Text field with focus ring and error state. On mobile, multiline makes it a textarea.",
+      "description": "Text field in four styles, with icons, sizes and an error state. On mobile, multiline makes it a textarea.",
       "registryDependencies": [
         "core"
       ]
@@ -38,6 +42,7 @@
     {
       "name": "label",
       "kind": "component",
+      "category": "Forms",
       "title": "Label",
       "description": "Accessible label for form fields.",
       "registryDependencies": [
@@ -47,6 +52,7 @@
     {
       "name": "text",
       "kind": "component",
+      "category": "Typography",
       "title": "Text",
       "description": "Typography presets: headings, paragraph, lead, muted and more.",
       "registryDependencies": [
@@ -56,8 +62,9 @@
     {
       "name": "badge",
       "kind": "component",
+      "category": "Data display",
       "title": "Badge",
-      "description": "Small status label in eight colors.",
+      "description": "Small labels in thirteen styles, including gradient, shine and glass, with an optional status dot.",
       "registryDependencies": [
         "core"
       ]
@@ -65,6 +72,7 @@
     {
       "name": "separator",
       "kind": "component",
+      "category": "Layout",
       "title": "Separator",
       "description": "A thin horizontal or vertical line.",
       "registryDependencies": [
@@ -74,8 +82,9 @@
     {
       "name": "avatar",
       "kind": "component",
+      "category": "Data display",
       "title": "Avatar",
-      "description": "Round picture with initials when there's no image.",
+      "description": "Pictures with initials fallback, gradient story rings, presence dots and overlapping groups.",
       "registryDependencies": [
         "core"
       ]
@@ -83,6 +92,7 @@
     {
       "name": "alert",
       "kind": "component",
+      "category": "Feedback",
       "title": "Alert",
       "description": "A callout for info, success, warnings and errors.",
       "registryDependencies": [
@@ -92,6 +102,7 @@
     {
       "name": "switch",
       "kind": "component",
+      "category": "Forms",
       "title": "Switch",
       "description": "An on/off toggle.",
       "registryDependencies": [
@@ -101,6 +112,7 @@
     {
       "name": "checkbox",
       "kind": "component",
+      "category": "Forms",
       "title": "Checkbox",
       "description": "A checkbox with an optional label.",
       "registryDependencies": [
@@ -110,6 +122,7 @@
     {
       "name": "dialog",
       "kind": "component",
+      "category": "Overlays",
       "title": "Dialog",
       "description": "A modal window for confirmations and short forms.",
       "registryDependencies": [
@@ -119,8 +132,9 @@
     {
       "name": "tabs",
       "kind": "component",
+      "category": "Navigation",
       "title": "Tabs",
-      "description": "Switch between panels of content.",
+      "description": "Panels with a sliding indicator, in segmented, underline, pill and gradient styles.",
       "registryDependencies": [
         "core"
       ]
@@ -128,6 +142,7 @@
     {
       "name": "skeleton",
       "kind": "component",
+      "category": "Feedback",
       "title": "Skeleton",
       "description": "A pulsing placeholder while content loads.",
       "registryDependencies": [
@@ -137,6 +152,7 @@
     {
       "name": "toast",
       "kind": "component",
+      "category": "Feedback",
       "title": "Toast",
       "description": "Short messages that pop up and disappear.",
       "registryDependencies": [
@@ -146,6 +162,7 @@
     {
       "name": "theme-picker",
       "kind": "component",
+      "category": "Theming",
       "title": "Theme Picker",
       "description": "Swatches (and on web a dropdown) to switch themes.",
       "registryDependencies": [
@@ -155,6 +172,7 @@
     {
       "name": "aurora",
       "kind": "component",
+      "category": "Effects",
       "title": "Aurora",
       "description": "A slow-moving, theme-colored background for glass to blur. On mobile it comes with GlassScreen, which makes blur work on Android.",
       "registryDependencies": [
@@ -164,6 +182,7 @@
     {
       "name": "demo",
       "kind": "component",
+      "category": "Core",
       "title": "Demo screen",
       "description": "A mobile screen showing every component.",
       "registryDependencies": [
@@ -189,6 +208,7 @@
     {
       "name": "login-screen",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass login screen",
       "description": "A mobile sign-in screen with a glass card over an aurora.",
       "registryDependencies": [
@@ -205,6 +225,7 @@
     {
       "name": "home-screen",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass home screen",
       "description": "Greeting, highlight card, stats, quick actions and an activity feed.",
       "registryDependencies": [
@@ -222,6 +243,7 @@
     {
       "name": "settings-screen",
       "kind": "template",
+      "category": "Templates",
       "title": "Glass settings screen",
       "description": "Profile, notification switches, theme and material pickers, sign out.",
       "registryDependencies": [

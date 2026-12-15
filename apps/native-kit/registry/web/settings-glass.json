@@ -1,6 +1,7 @@
 {
   "name": "settings-glass",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass settings",
   "description": "Profile, notifications, theme and material pickers, and a danger zone.",
   "platform": "web",

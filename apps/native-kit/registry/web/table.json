@@ -1,0 +1,19 @@
+{
+  "name": "table",
+  "kind": "component",
+  "category": "Data display",
+  "title": "Table",
+  "description": "Data tables: striped, bordered, glass and compact.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "table.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst containers = {\n  default: \"\",\n  /** Alternate rows are tinted. */\n  striped: \"\",\n  /** In a card with a border. */\n  bordered: \"rounded-xl border border-border\",\n  /** In a glass card. */\n  glass: \"material-glass surface rounded-xl border\",\n};\n\nexport type TableProps = React.ComponentProps<\"table\"> & {\n  variant?: keyof typeof containers;\n  /** Tighter rows for data-dense screens. */\n  density?: \"default\" | \"compact\";\n  containerClassName?: string;\n};\n\nexport function Table({ variant = \"default\", density = \"default\", className, containerClassName, ...props }: TableProps) {\n  return (\n    <div\n      data-slot=\"table-container\"\n      data-variant={variant}\n      data-density={density}\n      className={cn(\"group/table relative w-full overflow-auto\", containers[variant], containerClassName)}\n    >\n      <table data-slot=\"table\" className={cn(\"w-full caption-bottom border-collapse text-sm\", className)} {...props} />\n    </div>\n  );\n}\n\nexport function TableHeader({ className, ...props }: React.ComponentProps<\"thead\">) {\n  return <thead data-slot=\"table-header\" className={cn(\"[&_tr]:border-b [&_tr]:hover:bg-transparent\", className)} {...props} />;\n}\n\nexport function TableBody({ className, ...props }: React.ComponentProps<\"tbody\">) {\n  return <tbody data-slot=\"table-body\" className={cn(\"[&_tr:last-child]:border-0\", className)} {...props} />;\n}\n\nexport function TableFooter({ className, ...props }: React.ComponentProps<\"tfoot\">) {\n  return <tfoot data-slot=\"table-footer\" className={cn(\"border-t border-border bg-muted/40 font-medium\", className)} {...props} />;\n}\n\nexport function TableRow({ className, ...props }: React.ComponentProps<\"tr\">) {\n  return (\n    <tr\n      data-slot=\"table-row\"\n      className={cn(\n        \"border-b border-border transition-colors hover:bg-muted/40 data-[state=selected]:bg-muted\",\n        \"group-data-[variant=striped]/table:even:bg-muted/35\",\n        className\n      )}\n      {...props}\n    />\n  );\n}\n\nexport function TableHead({ className, ...props }: React.ComponentProps<\"th\">) {\n  return (\n    <th\n      data-slot=\"table-head\"\n      className={cn(\n        \"h-10 whitespace-nowrap px-4 text-left align-middle text-xs font-medium uppercase tracking-wider text-muted-foreground\",\n        \"group-data-[density=compact]/table:h-8 group-data-[density=compact]/table:px-3\",\n        className\n      )}\n      {...props}\n    />\n  );\n}\n\nexport function TableCell({ className, ...props }: React.ComponentProps<\"td\">) {\n  return (\n    <td\n      data-slot=\"table-cell\"\n      className={cn(\"px-4 py-3 align-middle group-data-[density=compact]/table:px-3 group-data-[density=compact]/table:py-1.5\", className)}\n      {...props}\n    />\n  );\n}\n\nexport function TableCaption({ className, ...props }: React.ComponentProps<\"caption\">) {\n  return <caption data-slot=\"table-caption\" className={cn(\"mt-3 text-sm text-muted-foreground\", className)} {...props} />;\n}\n"
+    }
+  ]
+}

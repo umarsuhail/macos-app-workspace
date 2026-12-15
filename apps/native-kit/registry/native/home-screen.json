@@ -1,6 +1,7 @@
 {
   "name": "home-screen",
   "kind": "template",
+  "category": "Templates",
   "title": "Glass home screen",
   "description": "Greeting, highlight card, stats, quick actions and an activity feed.",
   "platform": "native",

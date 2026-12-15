@@ -1,8 +1,9 @@
 {
   "name": "button",
   "kind": "component",
+  "category": "Actions",
   "title": "Button",
-  "description": "Eight variants, four sizes and a loading state.",
+  "description": "Fourteen variants — gradient, glow, shine, soft, glass and more — seven sizes, pills and a loading state.",
   "platform": "native",
   "dependencies": [],
   "registryDependencies": [

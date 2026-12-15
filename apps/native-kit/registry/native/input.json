@@ -1,8 +1,9 @@
 {
   "name": "input",
   "kind": "component",
+  "category": "Forms",
   "title": "Input",
-  "description": "Text field with focus ring and error state. On mobile, multiline makes it a textarea.",
+  "description": "Text field in four styles, with icons, sizes and an error state. On mobile, multiline makes it a textarea.",
   "platform": "native",
   "dependencies": [],
   "registryDependencies": [

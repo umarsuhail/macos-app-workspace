@@ -1,6 +1,7 @@
 {
   "name": "textarea",
   "kind": "component",
+  "category": "Forms",
   "title": "Textarea",
   "description": "Multi-line text field (web). On mobile use <Input multiline>.",
   "platform": "web",

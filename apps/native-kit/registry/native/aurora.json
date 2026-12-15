@@ -1,6 +1,7 @@
 {
   "name": "aurora",
   "kind": "component",
+  "category": "Effects",
   "title": "Aurora",
   "description": "A slow-moving, theme-colored background for glass to blur. On mobile it comes with GlassScreen, which makes blur work on Android.",
   "platform": "native",

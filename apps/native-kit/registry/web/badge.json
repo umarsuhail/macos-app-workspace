@@ -1,8 +1,9 @@
 {
   "name": "badge",
   "kind": "component",
+  "category": "Data display",
   "title": "Badge",
-  "description": "Small status label in eight colors.",
+  "description": "Small labels in thirteen styles, including gradient, shine and glass, with an optional status dot.",
   "platform": "web",
   "dependencies": [],
   "registryDependencies": [
@@ -12,7 +13,7 @@
     {
       "path": "badge.tsx",
       "type": "component",
-      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  default: \"bg-primary text-primary-foreground\",\n  secondary: \"bg-secondary text-secondary-foreground\",\n  accent: \"bg-accent text-accent-foreground\",\n  outline: \"border-border text-foreground\",\n  destructive: \"bg-destructive text-destructive-foreground\",\n  success: \"bg-success text-success-foreground\",\n  warning: \"bg-warning text-warning-foreground\",\n  info: \"bg-info text-info-foreground\",\n};\n\nexport type BadgeVariant = keyof typeof variants;\n\nexport function Badge({\n  className,\n  variant = \"default\",\n  ...props\n}: React.ComponentProps<\"span\"> & { variant?: BadgeVariant }) {\n  return (\n    <span\n      data-slot=\"badge\"\n      className={cn(\n        \"inline-flex w-fit items-center rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold\",\n        variants[variant],\n        className\n      )}\n      {...props}\n    />\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  default: \"bg-primary text-primary-foreground\",\n  secondary: \"bg-secondary text-secondary-foreground\",\n  accent: \"bg-accent text-accent-foreground\",\n  outline: \"border-border text-foreground\",\n  /** Tinted with the primary color. */\n  soft: \"border-primary/15 bg-primary/10 text-primary dark:bg-primary/15\",\n  /** The theme's gradient. */\n  gradient: \"bg-gradient text-gradient-foreground\",\n  /** The gradient with a sweep of light, for \"New\" and \"Pro\". */\n  shine: \"shine bg-gradient text-gradient-foreground\",\n  /** A gradient border on a see-through badge. */\n  \"gradient-outline\": \"border-gradient text-foreground\",\n  glass: \"material-glass surface text-foreground\",\n  destructive: \"bg-destructive text-destructive-foreground\",\n  success: \"bg-success text-success-foreground\",\n  warning: \"bg-warning text-warning-foreground\",\n  info: \"bg-info text-info-foreground\",\n};\n\nconst sizes = {\n  sm: \"gap-1 px-2 py-px text-[11px]\",\n  default: \"gap-1.5 px-2.5 py-0.5 text-xs\",\n  lg: \"gap-1.5 px-3 py-1 text-sm\",\n};\n\nexport type BadgeVariant = keyof typeof variants;\nexport type BadgeSize = keyof typeof sizes;\n\nexport type BadgeProps = React.ComponentProps<\"span\"> & {\n  variant?: BadgeVariant;\n  size?: BadgeSize;\n  /** A status dot before the text, in the text color. \"pulse\" makes it ping. */\n  dot?: boolean | \"pulse\";\n};\n\nexport function Badge({ className, variant = \"default\", size = \"default\", dot, children, ...props }: BadgeProps) {\n  return (\n    <span\n      data-slot=\"badge\"\n      className={cn(\n        \"inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-transparent font-semibold [&_svg]:size-3\",\n        variants[variant],\n        sizes[size],\n        className\n      )}\n      {...props}\n    >\n      {dot ? (\n        <span aria-hidden=\"true\" className=\"relative flex size-1.5\">\n          {dot === \"pulse\" ? (\n            <span className=\"absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 motion-reduce:hidden\" />\n          ) : null}\n          <span className=\"relative inline-flex size-1.5 rounded-full bg-current\" />\n        </span>\n      ) : null}\n      {children}\n    </span>\n  );\n}\n"
     }
   ]
 }

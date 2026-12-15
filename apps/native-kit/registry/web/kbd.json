@@ -1,0 +1,19 @@
+{
+  "name": "kbd",
+  "kind": "component",
+  "category": "Data display",
+  "title": "Kbd",
+  "description": "Keyboard keys and shortcuts.",
+  "platform": "web",
+  "dependencies": [],
+  "registryDependencies": [
+    "core"
+  ],
+  "files": [
+    {
+      "path": "kbd.tsx",
+      "type": "component",
+      "content": "import * as React from \"react\";\nimport { cn } from \"./utils\";\n\nconst variants = {\n  /** A keycap with a slightly deeper bottom edge. */\n  default: \"border border-b-2 border-border surface-muted text-muted-foreground\",\n  outline: \"border border-border text-muted-foreground\",\n  glass: \"material-glass surface border text-foreground\",\n  /** No box — for tight spots like menu shortcuts. */\n  ghost: \"text-muted-foreground\",\n};\n\nexport type KbdProps = React.ComponentProps<\"kbd\"> & {\n  variant?: keyof typeof variants;\n  size?: \"sm\" | \"default\";\n};\n\n/** A keyboard key: <Kbd>⌘</Kbd><Kbd>K</Kbd> */\nexport function Kbd({ className, variant = \"default\", size = \"default\", ...props }: KbdProps) {\n  return (\n    <kbd\n      data-slot=\"kbd\"\n      className={cn(\n        \"inline-flex select-none items-center justify-center gap-0.5 rounded-md font-sans font-medium [&_svg]:size-3\",\n        size === \"sm\" ? \"h-5 min-w-5 px-1 text-[11px]\" : \"h-6 min-w-6 px-1.5 text-xs\",\n        variants[variant],\n        className\n      )}\n      {...props}\n    />\n  );\n}\n\n/** Several keys pressed together: <KbdGroup keys={[\"⌘\", \"Shift\", \"P\"]} /> */\nexport function KbdGroup({ keys, className, ...props }: Omit<KbdProps, \"children\"> & { keys: string[] }) {\n  return (\n    <span className={cn(\"inline-flex items-center gap-1\", className)}>\n      {keys.map((k) => (\n        <Kbd key={k} {...props}>\n          {k}\n        </Kbd>\n      ))}\n    </span>\n  );\n}\n"
+    }
+  ]
+}
