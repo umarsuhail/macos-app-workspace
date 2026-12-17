@@ -1,0 +1,148 @@
+/*
+ * Tidewell uses native-kit's own themes (borealis, glass), scoped to .nk-root like
+ * the Native Kit app: theme variables from kit.scoped.css, and Tailwind utilities
+ * generated for this folder and the kit, wrapped in @scope.
+ */
+@import "tailwindcss/theme.css" theme(reference);
+@import "../native-kit/kit/kit.scoped.css";
+
+@scope (.nk-root) {
+  @tailwind utilities source(none);
+}
+@source "./";
+@source "../native-kit/kit";
+
+/* Borealis, turned toward sea teal */
+.nk-root.tw {
+  --primary: #5ee0d5;
+  --primary-foreground: #032a2a;
+  --ring: #5ee0d5;
+  --card: #0b1d22;
+  --background: #061418;
+  --foreground: #e6f7f5;
+  --muted-foreground: #8fb3b2;
+  --border: rgb(255 255 255 / 0.1);
+  --gradient-from: #7af0e4; --gradient-via: #38c6d9; --gradient-to: #9ad7ff;
+  --gradient-foreground: #032a2a;
+  --glass-alpha: 46%;
+  --glass-blur: 20px;
+  --tw-teal: #5ee0d5;
+  --tw-coral: #f0937e;
+  --tw-sea: #8bb6cf;
+  --tw-amber: #f5c26b;
+
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  container-type: inline-size;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+.tw * { box-sizing: border-box; min-width: 0; }
+.tw :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tw ::selection { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+
+/* ---------- Frame: phone first, one column ---------- */
+.tw-frame {
+  position: relative;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "top" "map" "side" "bottom" "rail";
+  gap: 14px;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 14px 14px;
+}
+.tw-top { grid-area: top; }
+.tw-map { grid-area: map; position: relative; height: 360px; border-radius: 22px; overflow: hidden; border: 1px solid var(--glass-border); }
+.tw-side { grid-area: side; display: grid; gap: 14px; align-content: start; }
+.tw-bottom { grid-area: bottom; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.tw-rail { grid-area: rail; position: sticky; bottom: max(12px, env(safe-area-inset-bottom, 0px)); justify-self: center; z-index: 5; display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+.tw-rail-gap { display: none; }
+.tw-layers { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.tw-scene, .tw-pins { position: absolute; inset: 0; }
+.tw-scene svg { display: block; width: 100%; height: 100%; }
+.tw-shade { display: none; }
+
+@container (width >= 40rem) {
+  .tw-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .tw-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tw-side > :first-child { grid-column: 1 / -1; }
+  .tw-map { height: 440px; }
+}
+
+/* ---------- Wide: the scene fills the window, cards float on it ---------- */
+@container (width >= 62rem) {
+  .tw-frame {
+    height: 100%;
+    min-height: 720px;
+    grid-template-columns: 64px minmax(0, 1fr) minmax(330px, 390px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "rail top top" "rail map side" "rail bottom side";
+    gap: 16px;
+    padding: 16px;
+  }
+  .tw-map { position: static; height: auto; border: 0; border-radius: 0; overflow: visible; pointer-events: none; display: flex; justify-content: flex-end; align-items: center; }
+  .tw-map > * { pointer-events: auto; }
+  .tw-scene, .tw-pins { z-index: 0; }
+  .tw-shade { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgb(4 16 20 / 0.55), transparent 14%, transparent 52%, rgb(4 16 20 / 0.6)),
+                linear-gradient(0deg, rgb(4 16 20 / 0.7), transparent 34%), linear-gradient(180deg, rgb(4 16 20 / 0.55), transparent 16%); }
+  .tw-top, .tw-side, .tw-bottom, .tw-rail { z-index: 2; position: relative; }
+  .tw-side { grid-template-columns: minmax(0, 1fr); overflow: auto; scrollbar-width: none; }
+  .tw-rail { position: relative; bottom: auto; grid-row: 2 / 4; align-self: center; flex-direction: column; border-radius: 22px; padding: 8px; }
+  .tw-rail-gap { display: block; height: 10px; }
+  .tw-layers { position: relative; inset: auto; z-index: 2; flex-direction: column; overflow: visible; }
+  .tw-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); max-width: 860px; }
+}
+
+/* ---------- Pins ---------- */
+.tw-pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+.tw-pin[data-edge="l"] { transform: translate(-7px, -100%); align-items: flex-start; }
+.tw-pin[data-edge="r"] { transform: translate(calc(-100% + 7px), -100%); align-items: flex-end; }
+.tw-pin-label { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; padding: 4px 10px 4px 8px; border-radius: 999px; }
+.tw-pin-label b { font-weight: 600; }
+.tw-pin-label i { font-style: normal; color: var(--muted-foreground); }
+.tw-pin-dot { width: 14px; height: 14px; border-radius: 50%; background: #f2fbfa; border: 3px solid rgb(6 20 24 / 0.75); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4); position: relative; }
+.tw-pin[data-alert] .tw-pin-label { background: color-mix(in srgb, var(--primary) 88%, transparent); color: var(--primary-foreground); border-color: transparent; }
+.tw-pin[data-alert] .tw-pin-label i { color: color-mix(in srgb, var(--primary-foreground) 75%, transparent); }
+.tw-pin[data-alert] .tw-pin-dot { background: var(--primary); }
+.tw-pin[data-alert] .tw-pin-dot::after, .tw-pin[aria-pressed="true"] .tw-pin-dot::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--primary); animation: tw-ping 1.8s ease-out infinite; }
+.tw-pin[aria-pressed="true"] .tw-pin-label { box-shadow: 0 0 0 1.5px var(--primary); }
+@keyframes tw-ping { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.5); } }
+
+/* ---------- Small parts ---------- */
+.tw-tile { border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.035); padding: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 132px; position: relative; overflow: hidden; }
+.tw-label { font-size: 13px; color: var(--muted-foreground); }
+.tw-big { font-size: clamp(26px, 4cqi, 32px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.05; }
+.tw-big small { font-size: 15px; font-weight: 400; color: var(--muted-foreground); margin-left: 3px; letter-spacing: 0; }
+.tw-dots { position: absolute; inset: auto 14px 12px; height: 44px; background-image: radial-gradient(rgb(255 255 255 / 0.22) 1px, transparent 1.4px); background-size: 12px 12px; -webkit-mask-image: linear-gradient(90deg, #000 var(--fill, 60%), rgb(0 0 0 / 0.25) var(--fill, 60%)); mask-image: linear-gradient(90deg, #000 var(--fill, 60%), rgb(0 0 0 / 0.25) var(--fill, 60%)); }
+.tw-lines { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: auto; }
+.tw-lines span { height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--primary) 70%, transparent); transform-origin: bottom; animation: tw-grow 0.6s both cubic-bezier(.2,.8,.2,1); animation-delay: calc(0.6s + var(--i) * 25ms); }
+.tw-lines span[data-low] { background: var(--tw-amber); }
+.tw-seg { height: 30px; border-radius: 9px; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.06); overflow: hidden; }
+.tw-seg > i { display: block; height: 100%; background: var(--gradient); transform-origin: left; transform: scaleX(0); transition: transform 0.7s cubic-bezier(.2,.8,.2,1); }
+.tw-seg[data-on] > i { transform: scaleX(1); }
+.tw-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; height: 150px; }
+.tw-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 100%; }
+.tw-bar > div { width: 100%; max-width: 22px; flex: 0 0 auto; border-radius: 999px; background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.25)); transform-origin: bottom; transform: scaleY(0); transition: transform 0.9s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i) * 45ms); }
+.tw-bar[data-now] > div { background: linear-gradient(180deg, var(--gradient-from), color-mix(in srgb, var(--gradient-via) 40%, transparent)); box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 45%, transparent); }
+.tw-bar[data-ready] > div { transform: scaleY(1); }
+.tw-bar span { font-size: 12px; color: var(--muted-foreground); }
+.tw-ring { transition: stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1); }
+.tw-in { animation: tw-in 0.7s both cubic-bezier(.2,.8,.2,1); animation-delay: calc(var(--i, 0) * 80ms); }
+@keyframes tw-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tw-grow { from { transform: scaleY(0); } }
+.tw-boat { animation: tw-bob 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes tw-bob { 50% { transform: translateY(3px) rotate(-1deg); } }
+.tw-tint { transition: opacity 0.6s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tw *, .tw *::after { animation: none !important; transition: none !important; }
+  .tw-seg > i, .tw-bar > div { transform: none; }
+  .tw-seg:not([data-on]) > i { transform: scaleX(0); }
+}

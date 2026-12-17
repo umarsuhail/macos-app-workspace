@@ -1,5 +1,17 @@
 # Release notes
 
+## 2026-12-17 — Tidewell
+
+A new app in the workspace: a concept dashboard for a kelp farm, built with native-kit (borealis theme, glass material). It opens on the desktop like any other app, and on its own at `/apps/tidewell`, which also fits a phone.
+
+- A drawn aerial view of the farm fills the window, with 20 kelp lines, buoys, the jetty and a harvest boat.
+- Pins for the met buoy, a nutrient probe and three lines. Four map layers (temperature, depth, nutrients, growth) tint the map and change what each pin reads.
+- Farm overview: biomass on the lines with a trend line, lines in range, sea temperature and a line-vigour gauge.
+- A harvest task with a four-step progress bar, crew messages, a species mix donut and a monthly harvest plan with a 6 or 12 month view.
+- Numbers count up and charts draw in on load; motion stops for people who prefer reduced motion.
+- Wide windows float the cards over the map; narrow ones stack them under a map card, with the navigation as a pill at the bottom.
+- All data is sample data, kept in `apps/tidewell/model.ts`.
+
 ## 2026-12-15 — Native Kit 2.0
 
 ### Gradient themes
