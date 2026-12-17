@@ -1,22 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, LazyMotion, domAnimation, m, MotionConfig, useInView, useReducedMotion } from "motion/react";
 import {
-  Activity, ArrowLeftRight, ArrowUpRight, Bell, ChartColumn, EllipsisVertical, Gauge, LayoutGrid,
-  Map as MapIcon, MessageSquare, Package, Search, Thermometer, Users, Waves,
+  Activity, ArrowUpRight, Bell, Check, ChartColumn, EllipsisVertical, Gauge, LayoutGrid,
+  Map as MapIcon, MessageSquare, Package, RotateCcw, Search, Thermometer, Users, Waves,
 } from "lucide-react";
+import { Aurora } from "../native-kit/kit/aurora";
 import { Avatar } from "../native-kit/kit/avatar";
 import { Badge } from "../native-kit/kit/badge";
 import { Button } from "../native-kit/kit/button";
-import { Card } from "../native-kit/kit/card";
 import { Input } from "../native-kit/kit/input";
 import { NumberTicker } from "../native-kit/kit/number-ticker";
-import { SegmentedControl } from "../native-kit/kit/segmented-control";
 import { Sparkline } from "../native-kit/kit/stat";
 import { cn } from "../native-kit/kit/utils";
-import {
-  barHeights, donutSegments, gaugeArc, LAYERS, MESSAGES, MIX, OVERVIEW, PLAN, TASK, type Layer,
-} from "./model";
-import { Scene } from "./scene";
+import { gaugeArc, INCOMING, MESSAGES, OVERVIEW, TASK } from "./model";
+// The farm map is set aside for now; the chart grid below took its place.
+// import { LAYERS, type Layer } from "./model";
+// import { Scene } from "./scene";
+import { GrowthChart, GrowthHeat, MixRings, PlanBars, Reveal, TideToday, WaterRadar, YieldRank } from "./charts";
 
 /** True a frame after mount, so CSS transitions run from their empty state. */
 function useReady() {
@@ -95,18 +96,17 @@ function Rail() {
       {NAV.map(({ label, icon: Icon }, k) => (
         <span key={label} className="contents">
           {k === NAV.length - 1 ? <span className="tw-rail-gap" /> : null}
-          <Button
-            variant="ghost"
-            size="icon"
-            pill
+          <button
+            type="button"
             aria-label={label}
             title={label}
             aria-current={on === label ? "page" : undefined}
             onClick={() => setOn(label)}
-            className={cn("size-11", on === label && "bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary")}
+            className="tw-rail-item"
           >
-            <Icon className="size-[18px]" />
-          </Button>
+            <Icon className="size-[18px] shrink-0" />
+            <span className="tw-rail-text">{label}</span>
+          </button>
         </span>
       ))}
     </nav>
@@ -141,7 +141,7 @@ function SemiGauge({ value, ready }: { value: number; ready: boolean }) {
 function Overview({ ready }: { ready: boolean }) {
   const { biomass, lines, sea, vigour } = OVERVIEW;
   return (
-    <Card className="tw-in p-4" style={{ ["--i" as string]: 1 }}>
+    <Reveal i={1} label="Farm overview">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Farm overview</h2>
@@ -186,14 +186,28 @@ function Overview({ ready }: { ready: boolean }) {
           </div>
         </div>
       </div>
-    </Card>
+    </Reveal>
   );
 }
 
-function TaskCard({ ready }: { ready: boolean }) {
-  const pct = Math.round((TASK.done / TASK.steps.length) * 100);
+function TaskCard() {
+  const ref = useRef<HTMLOListElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.5 });
+  const still = useReducedMotion();
+  const [done, setDone] = useState(TASK.done);
+  const [boot, setBoot] = useState(true);
+  const all = TASK.steps.length;
+  const finished = done === all;
+  const pct = Math.round((done / all) * 100);
+
+  useEffect(() => {
+    if (!inView) return;
+    const id = setTimeout(() => setBoot(false), 1800);
+    return () => clearTimeout(id);
+  }, [inView]);
+
   return (
-    <Card className="tw-in p-4" style={{ ["--i" as string]: 2 }}>
+    <Reveal i={2} label="Current task">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-muted-foreground">Task {TASK.code}</div>
@@ -208,167 +222,148 @@ function TaskCard({ ready }: { ready: boolean }) {
         </div>
         <Button variant="glass" size="icon-sm" aria-label="Task options"><EllipsisVertical className="size-4" /></Button>
       </div>
-      <div className="mt-4 mb-2 flex items-center justify-between text-[13px] text-muted-foreground">
-        <span>Steps {TASK.done}/{TASK.steps.length} · {TASK.steps[TASK.done]} next</span>
-        <span className="text-foreground"><NumberTicker value={pct} suffix="%" /></span>
+      <div className="mt-4 mb-2 flex items-center justify-between text-[13px] text-muted-foreground" aria-live="polite">
+        <span>{finished ? `All ${all} steps done` : `Steps ${done}/${all} · ${TASK.steps[done]} next`}</span>
+        <span className="text-foreground">{inView ? <NumberTicker value={pct} suffix="%" /> : "0%"}</span>
       </div>
-      <ol className="grid grid-cols-4 gap-1.5" aria-label="Task steps">
-        {TASK.steps.map((s, i) => (
-          <li key={s} className="tw-seg" data-on={ready && i < TASK.done ? "" : undefined} title={s}>
-            <i style={{ transitionDelay: `${0.5 + i * 0.25}s` }} />
-            <span className="sr-only">{s}{i < TASK.done ? ", done" : ""}</span>
+      <ol ref={ref} className="grid grid-cols-4 gap-1.5" aria-label="Task steps">
+        {TASK.steps.map((st, k) => (
+          <li key={st} className="tw-seg" title={st}>
+            <m.i
+              initial={still ? false : { scaleX: 0 }}
+              animate={{ scaleX: inView && k < done ? 1 : 0 }}
+              transition={{ type: "spring", stiffness: 140, damping: 20, delay: boot ? 0.4 + k * 0.25 : 0 }}
+            />
+            <span className="sr-only">{st}{k < done ? ", done" : ""}</span>
           </li>
         ))}
       </ol>
-    </Card>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <AnimatePresence mode="wait" initial={false}>
+          <m.span
+            key={finished ? "landed" : "out"}
+            className="text-[13px] text-muted-foreground"
+            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}
+          >
+            {finished ? <Badge variant="soft" size="sm"><Check className="size-3" /> Landed, 2.3 kg/m</Badge> : "Boat is on its way in"}
+          </m.span>
+        </AnimatePresence>
+        {finished ? (
+          <Button variant="ghost" size="sm" onClick={() => setDone(TASK.done)}><RotateCcw className="size-3.5" /> Undo</Button>
+        ) : (
+          <m.span whileTap={{ scale: 0.96 }}>
+            <Button size="sm" pill onClick={() => setDone(all)}>Log the landing</Button>
+          </m.span>
+        )}
+      </div>
+    </Reveal>
   );
 }
 
 function Messages() {
+  const ref = useRef<HTMLUListElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.4 });
+  const [fresh, setFresh] = useState(false);
+
+  useEffect(() => {
+    if (!inView) return;
+    const id = setTimeout(() => setFresh(true), 3200);
+    return () => clearTimeout(id);
+  }, [inView]);
+
+  const list = fresh ? [{ ...INCOMING, isNew: true }, ...MESSAGES.map(x => ({ ...x, isNew: false }))] : MESSAGES.map(x => ({ ...x, isNew: false }));
+
   return (
-    <Card className="tw-in p-4" style={{ ["--i" as string]: 3 }}>
+    <Reveal i={3} label="Crew messages">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-lg font-semibold tracking-tight">Crew messages</h2>
         <Button variant="link" size="sm" className="h-auto px-0 text-muted-foreground">View all</Button>
       </div>
-      <ul className="grid gap-1">
-        {MESSAGES.map(m => (
-          <li key={m.time} className="flex gap-3 rounded-lg p-2 hover:bg-white/[0.04]">
-            <Avatar fallback={m.name} size={36} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-medium">{m.name}</span>
-                <span className="text-[12px] text-muted-foreground">{m.time}</span>
+      <ul ref={ref} className="grid" aria-live="polite">
+        <AnimatePresence initial={false}>
+          {list.map(msg => (
+            <m.li
+              key={msg.name + msg.time}
+              initial={{ opacity: 0, height: 0, y: -10 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              transition={{ type: "spring", stiffness: 200, damping: 24 }}
+              className="overflow-hidden"
+            >
+              <div className={cn("mb-1 flex gap-3 rounded-lg p-2 hover:bg-white/[0.04]", msg.isNew && "tw-new")}>
+                <Avatar fallback={msg.name} size={36} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-medium">{msg.name}</span>
+                    <span className={cn("text-[12px]", msg.isNew ? "font-medium text-primary" : "text-muted-foreground")}>{msg.time}</span>
+                  </div>
+                  <p className="text-[13px] text-muted-foreground">{msg.text}</p>
+                </div>
               </div>
-              <p className="text-[13px] text-muted-foreground">{m.text}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function Mix({ ready }: { ready: boolean }) {
-  const r = 40;
-  const circ = 2 * Math.PI * r;
-  const segs = donutSegments(MIX.items.map(i => i.share), circ, 6);
-  return (
-    <Card className="tw-in p-4" style={{ ["--i" as string]: 4 }}>
-      <h2 className="text-lg font-semibold tracking-tight">Species mix</h2>
-      <p className="text-[13px] text-muted-foreground">Landed this season, by weight</p>
-      <div className="mt-3 flex items-center gap-4">
-        <div className="relative size-[132px] shrink-0">
-          <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-            <circle cx="50" cy="50" r={r} fill="none" stroke="rgb(255 255 255 / 0.07)" strokeWidth="9" />
-            {segs.map((s, k) => (
-              <circle
-                key={k} className="tw-ring" cx="50" cy="50" r={r} fill="none"
-                stroke={MIX.items[k].color} strokeWidth="9" strokeLinecap="round"
-                strokeDasharray={`${ready ? s.length : 0} ${circ}`}
-                strokeDashoffset={-s.offset}
-                style={{ transitionDelay: `${0.3 + k * 0.2}s` }}
-              />
-            ))}
-          </svg>
-          <div className="absolute inset-0 grid place-content-center text-center leading-tight">
-            <span className="text-xl font-semibold"><NumberTicker value={MIX.total} decimals={1} />t</span>
-            <span className="text-[12px] text-muted-foreground">landed</span>
-          </div>
-        </div>
-        <ul className="grid gap-2.5">
-          {MIX.items.map(i => (
-            <li key={i.name} className="flex items-start gap-2">
-              <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
-              <span className="leading-tight">
-                <span className="block text-[13px] text-muted-foreground">{i.name}</span>
-                <span className="text-lg font-medium"><NumberTicker value={i.share} suffix="%" /></span>
-              </span>
-            </li>
+            </m.li>
           ))}
-        </ul>
-      </div>
-    </Card>
-  );
-}
-
-function Plan({ ready }: { ready: boolean }) {
-  const [span, setSpan] = useState("12");
-  const n = Number(span);
-  const months = PLAN.months.slice(0, n);
-  const heights = barHeights(PLAN.tonnes.slice(0, n), 4);
-  const peak = Math.max(...PLAN.tonnes.slice(0, n));
-  return (
-    <Card className="tw-in p-4" style={{ ["--i" as string]: 5 }}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Harvest plan</h2>
-          <p className="text-[13px] text-muted-foreground">Tonnes a month, peak {peak.toFixed(1)} t</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <SegmentedControl
-            variant="glass" size="sm" value={span} onValueChange={setSpan} aria-label="How far ahead"
-            options={[{ value: "6", label: "6 mo" }, { value: "12", label: "12 mo" }]}
-          />
-          <Button variant="glass" size="icon-sm" aria-label="Compare with last season"><ArrowLeftRight className="size-4" /></Button>
-        </div>
-      </div>
-      <div className="tw-bars mt-4" role="list" aria-label="Planned harvest by month">
-        {months.map((m, i) => (
-          <div
-            key={m} role="listitem" className="tw-bar"
-            data-now={i === PLAN.now ? "" : undefined} data-ready={ready ? "" : undefined}
-            style={{ ["--i" as string]: i }} title={`${m}: ${PLAN.tonnes[i]} t`}
-          >
-            <div style={{ height: `${heights[i] * 0.82}%` }} />
-            <span>{m}</span>
-            <b className="sr-only">{PLAN.tonnes[i]} tonnes</b>
-          </div>
-        ))}
-      </div>
-    </Card>
+        </AnimatePresence>
+      </ul>
+    </Reveal>
   );
 }
 
 export function Dashboard() {
   const ready = useReady();
-  const [layer, setLayer] = useState<Layer>("growth");
-  const [pin, setPin] = useState<string | null>("l07");
+  // The map and its layer chips are commented out for now; the charts replace them.
+  // const [layer, setLayer] = useState<Layer>("growth");
+  // const [pin, setPin] = useState<string | null>("l07");
 
   return (
-    <div className="nk-root tw" data-theme="borealis" data-material="glass">
-      <div className="tw-frame">
-        <TopBar />
-        <Rail />
-        <section className="tw-map" aria-label="Farm map">
-          <Scene layer={layer} active={pin} onPick={id => setPin(p => (p === id ? null : id))} />
-          <div className="tw-layers" role="radiogroup" aria-label="Map layer">
-            {LAYERS.map(l => (
-              <Button
-                key={l.id}
-                role="radio"
-                aria-checked={layer === l.id}
-                variant={layer === l.id ? "default" : "glass"}
-                size="sm"
-                pill
-                className="shrink-0 justify-center"
-                onClick={() => setLayer(l.id)}
-              >
-                {l.label}
-              </Button>
-            ))}
-          </div>
-        </section>
-        <aside className="tw-side" aria-label="Farm status">
-          <Overview ready={ready} />
-          <TaskCard ready={ready} />
-          <Messages />
-        </aside>
-        <section className="tw-bottom" aria-label="Season">
-          <Mix ready={ready} />
-          <Plan ready={ready} />
-        </section>
-      </div>
-    </div>
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <div className="nk-root tw" data-theme="borealis" data-material="glass">
+          <m.div
+            className="tw-frame"
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Aurora className="tw-aurora" intensity="subtle" />
+            <TopBar />
+            <Rail />
+            {/*
+            <section className="tw-map" aria-label="Farm map">
+              <Scene layer={layer} active={pin} onPick={id => setPin(p => (p === id ? null : id))} />
+              <div className="tw-layers" role="radiogroup" aria-label="Map layer">
+                {LAYERS.map(l => (
+                  <Button
+                    key={l.id}
+                    role="radio"
+                    aria-checked={layer === l.id}
+                    variant={layer === l.id ? "default" : "glass"}
+                    size="sm"
+                    pill
+                    className="shrink-0 justify-center"
+                    onClick={() => setLayer(l.id)}
+                  >
+                    {l.label}
+                  </Button>
+                ))}
+              </div>
+            </section>
+            */}
+            <main className="tw-charts" aria-label="Charts">
+              <GrowthChart i={0} />
+              <WaterRadar i={1} />
+              <GrowthHeat i={2} />
+              <YieldRank i={3} />
+              <TideToday i={4} />
+              <MixRings i={5} />
+              <PlanBars i={6} />
+            </main>
+            <aside className="tw-side" aria-label="Farm status">
+              <Overview ready={ready} />
+              <TaskCard />
+              <Messages />
+            </aside>
+          </m.div>
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

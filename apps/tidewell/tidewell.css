@@ -48,57 +48,86 @@
 .tw ::selection { background: color-mix(in srgb, var(--primary) 35%, transparent); }
 
 /* ---------- Frame: phone first, one column ---------- */
+.nk-root.tw {
+  background:
+    radial-gradient(120% 60% at 10% -10%, rgb(56 198 217 / 0.18), transparent 60%),
+    radial-gradient(90% 50% at 100% 30%, rgb(122 240 228 / 0.1), transparent 60%),
+    radial-gradient(80% 50% at 30% 100%, rgb(154 215 255 / 0.08), transparent 60%),
+    var(--background);
+}
 .tw-frame {
   position: relative;
+  isolation: isolate;
   min-height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "top" "map" "side" "bottom" "rail";
+  grid-template-areas: "top" "charts" "side" "rail";
   gap: 14px;
   padding: max(14px, env(safe-area-inset-top, 0px)) 14px 14px;
 }
+.tw-aurora { display: none; }
 .tw-top { grid-area: top; }
-.tw-map { grid-area: map; position: relative; height: 360px; border-radius: 22px; overflow: hidden; border: 1px solid var(--glass-border); }
+.tw-charts { grid-area: charts; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .tw-side { grid-area: side; display: grid; gap: 14px; align-content: start; }
-.tw-bottom { grid-area: bottom; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .tw-rail { grid-area: rail; position: sticky; bottom: max(12px, env(safe-area-inset-bottom, 0px)); justify-self: center; z-index: 5; display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
 .tw-rail-gap { display: none; }
+.tw-rail-item { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--muted-foreground); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; overflow: hidden; transition: background-color 0.2s, color 0.2s; }
+.tw-rail-item:hover { background: rgb(255 255 255 / 0.06); color: var(--foreground); }
+.tw-rail-item[aria-current] { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.tw-rail-text { opacity: 0; max-width: 0; transition: opacity 0.2s, max-width 0.3s cubic-bezier(.2,.8,.2,1); }
+
+/* Old map layout, kept for when the map comes back */
+.tw-map { position: relative; height: 360px; border-radius: 22px; overflow: hidden; border: 1px solid var(--glass-border); }
 .tw-layers { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .tw-scene, .tw-pins { position: absolute; inset: 0; }
 .tw-scene svg { display: block; width: 100%; height: 100%; }
 .tw-shade { display: none; }
 
 @container (width >= 40rem) {
-  .tw-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .tw-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tw-c-growth, .tw-c-plan { grid-column: 1 / -1; }
   .tw-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tw-side > :first-child { grid-column: 1 / -1; }
-  .tw-map { height: 440px; }
 }
 
-/* ---------- Wide: the scene fills the window, cards float on it ---------- */
+/* ---------- Wide: rail, charts, side column ---------- */
 @container (width >= 62rem) {
   .tw-frame {
-    height: 100%;
-    min-height: 720px;
-    grid-template-columns: 64px minmax(0, 1fr) minmax(330px, 390px);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "rail top top" "rail map side" "rail bottom side";
+    grid-template-columns: 64px minmax(0, 1fr) minmax(320px, 380px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "rail top top" "rail charts side";
     gap: 16px;
     padding: 16px;
   }
-  .tw-map { position: static; height: auto; border: 0; border-radius: 0; overflow: visible; pointer-events: none; display: flex; justify-content: flex-end; align-items: center; }
-  .tw-map > * { pointer-events: auto; }
-  .tw-scene, .tw-pins { z-index: 0; }
-  .tw-shade { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-    background: linear-gradient(90deg, rgb(4 16 20 / 0.55), transparent 14%, transparent 52%, rgb(4 16 20 / 0.6)),
-                linear-gradient(0deg, rgb(4 16 20 / 0.7), transparent 34%), linear-gradient(180deg, rgb(4 16 20 / 0.55), transparent 16%); }
-  .tw-top, .tw-side, .tw-bottom, .tw-rail { z-index: 2; position: relative; }
-  .tw-side { grid-template-columns: minmax(0, 1fr); overflow: auto; scrollbar-width: none; }
-  .tw-rail { position: relative; bottom: auto; grid-row: 2 / 4; align-self: center; flex-direction: column; border-radius: 22px; padding: 8px; }
+  .tw-aurora { display: block; }
+  .tw-top, .tw-side, .tw-charts { position: relative; z-index: 1; }
+  .tw-charts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tw-c-growth { grid-column: span 4; }
+  .tw-c-radar { grid-column: span 2; }
+  .tw-c-heat, .tw-c-rank, .tw-c-tide { grid-column: span 2; }
+  .tw-c-mix { grid-column: span 2; }
+  .tw-c-plan { grid-column: span 4; }
+  .tw-side { grid-template-columns: minmax(0, 1fr); }
+  .tw-side > :first-child { grid-column: auto; }
+  .tw-rail { grid-row: 1 / 3; position: sticky; top: 16px; bottom: auto; align-self: start; justify-self: start; z-index: 10; flex-direction: column; border-radius: 22px; padding: 8px; width: 62px; transition: width 0.35s cubic-bezier(.2,.8,.2,1), box-shadow 0.35s; }
+  .tw-rail:hover, .tw-rail:focus-within { width: 196px; box-shadow: 0 18px 50px rgb(0 0 0 / 0.45); }
+  .tw-rail:hover .tw-rail-text, .tw-rail:focus-within .tw-rail-text { opacity: 1; max-width: 140px; transition-delay: 0.08s; }
   .tw-rail-gap { display: block; height: 10px; }
-  .tw-layers { position: relative; inset: auto; z-index: 2; flex-direction: column; overflow: visible; }
-  .tw-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); max-width: 860px; }
 }
+@container (width >= 90rem) {
+  .tw-c-heat, .tw-c-rank, .tw-c-tide { grid-column: span 2; }
+}
+
+/* ---------- Charts ---------- */
+.tw-tip { position: absolute; transform: translateX(-50%); z-index: 2; white-space: nowrap; pointer-events: none; font-size: 12px; font-weight: 400; padding: 5px 10px; border-radius: 999px; background: rgb(8 28 33 / 0.88); border: 1px solid rgb(255 255 255 / 0.14); box-shadow: 0 8px 22px rgb(0 0 0 / 0.35); color: var(--foreground); }
+.tw-tip b { font-weight: 600; }
+.tw-tip-bar { left: 50%; }
+.tw-ping-svg { transform-box: fill-box; transform-origin: center; animation: tw-ping 1.8s ease-out infinite; }
+.tw-heat { display: grid; grid-template-columns: 1.3rem repeat(7, minmax(0, 1fr)); gap: 5px; }
+.tw-heat-h, .tw-heat-r { font-size: 11px; color: var(--muted-foreground); text-align: center; align-self: center; }
+.tw-heat-c { display: block; aspect-ratio: 1.25 / 1; border-radius: 6px; border: 1px solid rgb(255 255 255 / 0.05); transition: box-shadow 0.2s; }
+.tw-heat-c:hover { box-shadow: 0 0 0 1.5px var(--primary); }
+.tw-new { background: color-mix(in srgb, var(--primary) 9%, transparent); box-shadow: inset 2px 0 0 var(--primary); }
 
 /* ---------- Pins ---------- */
 .tw-pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
@@ -125,14 +154,14 @@
 .tw-lines span { height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--primary) 70%, transparent); transform-origin: bottom; animation: tw-grow 0.6s both cubic-bezier(.2,.8,.2,1); animation-delay: calc(0.6s + var(--i) * 25ms); }
 .tw-lines span[data-low] { background: var(--tw-amber); }
 .tw-seg { height: 30px; border-radius: 9px; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.06); overflow: hidden; }
-.tw-seg > i { display: block; height: 100%; background: var(--gradient); transform-origin: left; transform: scaleX(0); transition: transform 0.7s cubic-bezier(.2,.8,.2,1); }
-.tw-seg[data-on] > i { transform: scaleX(1); }
-.tw-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; height: 150px; }
-.tw-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 100%; }
-.tw-bar > div { width: 100%; max-width: 22px; flex: 0 0 auto; border-radius: 999px; background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.25)); transform-origin: bottom; transform: scaleY(0); transition: transform 0.9s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i) * 45ms); }
-.tw-bar[data-now] > div { background: linear-gradient(180deg, var(--gradient-from), color-mix(in srgb, var(--gradient-via) 40%, transparent)); box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 45%, transparent); }
-.tw-bar[data-ready] > div { transform: scaleY(1); }
-.tw-bar span { font-size: 12px; color: var(--muted-foreground); }
+.tw-seg > i { display: block; height: 100%; background: var(--gradient); transform-origin: left; }
+.tw-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; height: 170px; padding-top: 30px; }
+.tw-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.tw-bar-track { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.tw-bar-track > i { display: block; width: 100%; max-width: 22px; border-radius: 999px; background: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.18)); transform-origin: bottom; transition: background 0.25s, box-shadow 0.25s, opacity 0.25s; opacity: 0.75; }
+.tw-bar[data-on] .tw-bar-track > i { opacity: 1; background: linear-gradient(180deg, var(--gradient-from), color-mix(in srgb, var(--gradient-via) 40%, transparent)); box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 45%, transparent); }
+.tw-bar-m { font-size: 12px; color: var(--muted-foreground); }
+.tw-bar[data-now] .tw-bar-m { color: var(--primary); font-weight: 600; }
 .tw-ring { transition: stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1); }
 .tw-in { animation: tw-in 0.7s both cubic-bezier(.2,.8,.2,1); animation-delay: calc(var(--i, 0) * 80ms); }
 @keyframes tw-in { from { opacity: 0; transform: translateY(14px); } }
@@ -143,6 +172,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tw *, .tw *::after { animation: none !important; transition: none !important; }
-  .tw-seg > i, .tw-bar > div { transform: none; }
-  .tw-seg:not([data-on]) > i { transform: scaleX(0); }
 }

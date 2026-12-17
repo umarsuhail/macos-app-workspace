@@ -2,14 +2,27 @@
 
 ## 2026-12-17 — Tidewell
 
-A new app in the workspace: a concept dashboard for a kelp farm, built with native-kit (borealis theme, glass material). It opens on the desktop like any other app, and on its own at `/apps/tidewell`, which also fits a phone.
+A new app in the workspace: a concept dashboard for a kelp farm, built with native-kit (borealis theme, glass material) and animated with motion. It opens on the desktop like any other app, and on its own at `/apps/tidewell`, which also fits a phone.
 
-- A drawn aerial view of the farm fills the window, with 20 kelp lines, buoys, the jetty and a harvest boat.
-- Pins for the met buoy, a nutrient probe and three lines. Four map layers (temperature, depth, nutrients, growth) tint the map and change what each pin reads.
-- Farm overview: biomass on the lines with a trend line, lines in range, sea temperature and a line-vigour gauge.
-- A harvest task with a four-step progress bar, crew messages, a species mix donut and a monthly harvest plan with a 6 or 12 month view.
-- Numbers count up and charts draw in on load; motion stops for people who prefer reduced motion.
-- Wide windows float the cards over the map; narrow ones stack them under a map card, with the navigation as a pill at the bottom.
+- Seven charts in a grid where the map was:
+  - biomass over 12 weeks against last season, as an area chart you can scrub with a finger or the pointer;
+  - water quality as a radar of six readings;
+  - daily growth as a heatmap of line blocks by day;
+  - the top lines ranked by yield;
+  - today's tide with a marker that moves to the current time;
+  - the species mix as three concentric rings;
+  - the monthly harvest plan as bars, with a label over the bar you point at, and a 6 or 12 month view.
+- The drawn aerial view of the farm, with its pins and map layers, is commented out for now. Its code stays in `apps/tidewell/scene.tsx`.
+- Farm overview: biomass, lines in range, sea temperature and a line-vigour gauge.
+- A harvest task with a four-step progress bar. "Log the landing" fills the last step and counts the progress to 100%, and Undo puts it back.
+- Crew messages, where a new message slides in at the top a few seconds after the list comes into view.
+- Motion:
+  - the page fades and scales in;
+  - each card rises into place as it scrolls into view;
+  - numbers count up and lines draw themselves;
+  - the radar grows from its centre, heatmap cells pop in on a diagonal and bars grow on a spring.
+  - Motion stops for people who prefer reduced motion.
+- On wide windows the side rail opens with labels when you point at it, and a slow aurora moves behind the glass. On phones the cards stack in one column, with the navigation as a pill at the bottom.
 - All data is sample data, kept in `apps/tidewell/model.ts`.
 
 ## 2026-12-15 — Native Kit 2.0
