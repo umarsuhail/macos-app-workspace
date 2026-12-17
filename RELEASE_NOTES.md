@@ -1,5 +1,31 @@
 # Release notes
 
+## 2026-12-17 — Signalgate
+
+Tidewell is now Signalgate, a dashboard for a telecom API platform. The kelp farm theme is gone, including its map drawing. The app opens at `/apps/signalgate`. It keeps the same native-kit glass look, layout and motion, retuned to electric cyan and violet.
+
+- Four API services, each with a card showing its status, calls today, a trend line, p95 latency and success rate:
+  - customer onboarding;
+  - seller onboarding;
+  - eSIM activation;
+  - number porting.
+- Platform overview tiles:
+  - API calls today;
+  - endpoints within target, with the slow ones marked;
+  - p95 latency;
+  - a success-rate gauge.
+- The charts:
+  - API calls over 12 weeks against last quarter, which you can scrub;
+  - API health as a radar of six signals;
+  - calls by service and day as a heatmap;
+  - the busiest endpoints, ranked;
+  - today's traffic, with a marker that moves to the current time;
+  - each service's share of this month's calls, as four rings;
+  - customers onboarded a month, as bars with a 6 or 12 month view.
+- A rollout card for Number porting v2. "Roll out to all" fills the last step and counts the progress to 100%, and Undo puts it back.
+- Team messages, where a new message slides in at the top a few seconds after the list comes into view.
+- All data is sample data, kept in `apps/signalgate/model.ts`.
+
 ## 2026-12-17 — Tidewell
 
 A new app in the workspace: a concept dashboard for a kelp farm, built with native-kit (borealis theme, glass material) and animated with motion. It opens on the desktop like any other app, and on its own at `/apps/tidewell`, which also fits a phone.
