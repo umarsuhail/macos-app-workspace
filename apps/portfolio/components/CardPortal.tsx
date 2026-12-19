@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import type { MotionValue } from "motion/react";
 import gsap from "gsap";
+import { SECTIONS } from "./sections";
 
 interface CardPortalProps {
   index: number;
@@ -11,7 +12,7 @@ interface CardPortalProps {
   align?: "left" | "right";
 }
 
-const sectionProgressStops = [0, 0.11, 0.22, 0.56, 0.69, 0.81, 0.92];
+const sectionProgressStops = SECTIONS.map((s) => s.progress);
 
 export function CardPortal({
   index,
