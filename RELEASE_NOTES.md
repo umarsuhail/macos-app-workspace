@@ -1,5 +1,17 @@
 # Release notes
 
+## 2026-12-19 — Family Tree: life details, relationship finder, GEDCOM, opening files, arranging rows
+
+Family Tree now does what Ancestry, MyHeritage and Gramps users expect, and reads and writes their file format.
+
+- **Life details:** each person can have a gender and a birth and death date and place. Dates are kept as written, so "12 Mar 1932", "about 1900" or GEDCOM's "ABT 1900" all work. Cards show the lifespan ("1932–2008", "b. 1990") beside the family, and the person file lists the details. Gender is optional and only chooses words like aunt or uncle. The SVG and PNG exports show the lifespan on each card.
+- **How are they related?:** pick any two people, from the toolbar or from a person's file, and see the relationship in words, such as "first cousin once removed", "great-uncle", "half-sister", "father-in-law", "sister-in-law", "stepson" or "aunt by marriage". It shows the shared ancestors and the line of people between the two, and each name in that line opens that person. It works from parent, partner and sibling connections.
+- **GEDCOM import and export:** open a `.ged` file from another family tree app, or export the map as GEDCOM 5.5.1. People keep their names, family names, gender, birth and death dates and places and notes, and families become parent and partner connections. Families are grouped by surname, and rows are arranged from the parent links. Portraits, sibling connections without shared parents and custom connections aren't part of GEDCOM, so they aren't exported. Two parents who aren't partners on the map are marked so the app reads them back the same way.
+- **Open a file:** open a JSON export from this app or a GEDCOM file. It replaces the map on screen, and Undo brings back the map you had.
+- **Arrange rows:** sets each person's row from the parent links, so children sit below their parents and partners beside each other. It can be undone.
+- **Redo**, and undo and redo from the keyboard with Ctrl+Z / ⌘Z and Ctrl+Shift+Z / ⌘⇧Z. Undo now keeps the last 50 changes, up from 20.
+- Tests in `apps/family-tree/family.test.ts`.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.

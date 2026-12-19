@@ -1,13 +1,14 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowUpRight, Download, Focus, ImagePlus, Link2, Minus, Move, Pencil, Plus, Search, Trash2, Undo2, UserRound, Workflow, X } from "lucide-react";
-import { CARD_H, CARD_W, MAP_KEY, edgeGeometry, exportMap, initialMap, layoutMap, validateMap, type Connection, type FamilyMap, type Member } from "./model";
-import { ConnectionForm, Modal, PersonForm } from "./dialogs";
+import { ArrowUpRight, Download, FolderOpen, Focus, ImagePlus, Link2, ListTree, Minus, Move, Pencil, Plus, Redo2, Search, Trash2, Undo2, UserRound, Users, Workflow, X } from "lucide-react";
+import { CARD_H, CARD_W, MAP_KEY, arrangeGenerations, edgeGeometry, exportMap, initialMap, layoutMap, lifespan, validateMap, type Connection, type FamilyMap, type Member } from "./model";
+import { ConnectionForm, Modal, PersonForm, RelationshipFinder } from "./dialogs";
+import { fromGedcom } from "./gedcom";
 import "./family-tree.css";
 import "./editor.css";
 
 type View = { x: number; y: number; zoom: number };
-type Dialog = { type: "person"; person?: Member } | { type: "connection"; connection?: Connection } | { type: "delete"; id: string } | { type: "export" } | null;
+type Dialog = { type: "person"; person?: Member } | { type: "connection"; connection?: Connection } | { type: "delete"; id: string } | { type: "export" } | { type: "relationship"; from?: string } | null;
 function Portrait({ person, src }: { person: Member; src?: string }) {
   return <span className="ft-portrait">{src ? /* eslint-disable-next-line @next/next/no-img-element -- locally stored portraits */
     <img src={src} alt={`Portrait of ${person.name}`} /> : <><UserRound strokeWidth={.7} aria-hidden="true" /><span className="ft-portrait-initials">{person.name.split(" ").map(s => s[0]).join("").slice(0, 3)}</span></>}</span>;
@@ -24,6 +25,8 @@ export default function FamilyTreeEditor() {
   const [saved, setSaved] = useState(true);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [history, setHistory] = useState<FamilyMap[]>([]);
+  const [future, setFuture] = useState<FamilyMap[]>([]);
+  const openRef = useRef<HTMLInputElement>(null);
   const [exportTitle, setExportTitle] = useState("");
   const [exporting, setExporting] = useState(false);
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
@@ -64,14 +67,52 @@ export default function FamilyTreeEditor() {
     catch { setSaved(false); setNotice("Changes are in this session only: browser storage is unavailable or full. Export JSON to keep a copy."); }
   }
   function commit(next: FamilyMap, message: string) {
-    setHistory(h => [...h.slice(-19), mapRef.current]);
+    setHistory(h => [...h.slice(-49), mapRef.current]);
+    setFuture([]);
     persist(next, message);
   }
   function undo() {
     const previous = history.at(-1); if (!previous) return;
     uploadSequence.current++;
+    setFuture(f => [mapRef.current, ...f]);
     setHistory(h => h.slice(0, -1)); persist(previous, "Last change undone."); setFamily(null); setSelected(null);
   }
+  function redo() {
+    const next = future[0]; if (!next) return;
+    uploadSequence.current++;
+    setHistory(h => [...h.slice(-49), mapRef.current]);
+    setFuture(f => f.slice(1)); persist(next, "Change redone."); setFamily(null); setSelected(null);
+  }
+  function arrange() {
+    const current = mapRef.current;
+    commit({ ...current, people: arrangeGenerations(current.people, current.edges) }, "Rows arranged from parent links: children sit below their parents and partners beside each other. Undo is available.");
+  }
+  async function openFile(file?: File) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const next = /\.ged$/i.test(file.name) || /^\uFEFF?\s*0\s+HEAD/.test(text) ? fromGedcom(text, file.name.replace(/\.[^.]+$/, "")) : validateMap(JSON.parse(text));
+      uploadSequence.current++;
+      commit(next, `Opened ${file.name}: ${next.people.length} people and ${next.edges.length} connections. Undo brings back the map you had.`);
+      setFamily(null); setSelected(null);
+    } catch (error) {
+      setNotice(error instanceof Error && /GEDCOM|people/.test(error.message) ? error.message : "That file couldn't be opened. Choose a JSON export from this app or a GEDCOM (.ged) file.");
+    }
+  }
+  const undoRef = useRef(undo), redoRef = useRef(redo);
+  useEffect(() => { undoRef.current = undo; redoRef.current = redo; });
+  // Undo and redo from the keyboard, unless a field is being typed in.
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (!(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.closest("dialog") || !target.closest(".ft-editor")) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) { e.preventDefault(); undoRef.current(); }
+      else if ((key === "z" && e.shiftKey) || key === "y") { e.preventDefault(); redoRef.current(); }
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, []);
   const changeView = useCallback((next: View) => { viewRef.current = next; setView(next); }, []);
   const fit = useCallback(() => {
     const stage = stageRef.current; if (!stage) return;
@@ -131,7 +172,7 @@ export default function FamilyTreeEditor() {
       commit({ ...current, portraits: { ...current.portraits, [id]: canvas.toDataURL("image/jpeg", .85) } }, "Portrait saved on this device.");
     } catch { setNotice("This image could not be opened. Try another JPG or PNG."); }
   }
-  async function download(format: "svg" | "png" | "json") {
+  async function download(format: "svg" | "png" | "json" | "ged") {
     setExporting(true);
     const next = { ...mapRef.current, title: exportTitle.trim() || "Family connections" };
     try { if (next.title !== mapRef.current.title) commit(next, "Map title saved."); await exportMap(next, format); setDialog(null); setNotice(`${format.toUpperCase()} export prepared with all ${next.people.length} people and ${next.edges.length} connections.`); }
@@ -145,7 +186,7 @@ export default function FamilyTreeEditor() {
         {query.trim() && <div className="ft-search-results">{matches.length ? matches.map(p => <button key={p.id} onClick={() => choosePerson(p.id, true)}>{p.name}<ArrowUpRight size={13} /></button>) : <p>No characters found.</p>}</div>}
       </div>
     </header>
-    <div className="ft-edit-toolbar"><button disabled={!loaded} onClick={() => setDialog({ type: "person" })}><Plus size={14} /> Add person</button><button disabled={!loaded || map.people.length < 2} onClick={() => setDialog({ type: "connection" })}><Link2 size={14} /> Add connection</button><button disabled={!history.length} onClick={undo} title="Undo last change"><Undo2 size={14} /> Undo</button><button className="ft-export-button" disabled={!loaded} onClick={() => { setExportTitle(map.title); setDialog({ type: "export" }); }}><Download size={14} /> Export map</button></div>
+    <div className="ft-edit-toolbar"><button disabled={!loaded} onClick={() => setDialog({ type: "person" })}><Plus size={14} /> Add person</button><button disabled={!loaded || map.people.length < 2} onClick={() => setDialog({ type: "connection" })}><Link2 size={14} /> Add connection</button><button disabled={!history.length} onClick={undo} title="Undo last change (Ctrl+Z / ⌘Z)"><Undo2 size={14} /> Undo</button><button disabled={!future.length} onClick={redo} title="Redo (Ctrl+Shift+Z / ⌘⇧Z)" aria-label="Redo"><Redo2 size={14} /></button><button disabled={!loaded || map.people.length < 2} onClick={() => setDialog({ type: "relationship", from: selected ?? undefined })}><Users size={14} /> How are they related?</button><button disabled={!loaded || !map.edges.some(e => e.type === "parent")} onClick={arrange} title="Set each person's row from parent links"><ListTree size={14} /> Arrange rows</button><button disabled={!loaded} onClick={() => openRef.current?.click()} title="Open a JSON export or a GEDCOM file from another family tree app"><FolderOpen size={14} /> Open</button><input ref={openRef} hidden type="file" accept=".json,.ged,application/json" aria-label="Open a family map file" onChange={e => { void openFile(e.target.files?.[0]); e.target.value = ""; }} /><button className="ft-export-button" disabled={!loaded} onClick={() => { setExportTitle(map.title); setDialog({ type: "export" }); }}><Download size={14} /> Export map</button></div>
     <nav className="ft-families" aria-label="Choose family"><button aria-pressed={!family} onClick={() => chooseFamily(null)}>All families<span>{map.people.length}</span></button>{families.map(f => <button key={f} aria-pressed={family === f} onClick={() => chooseFamily(f)}>{f}<span>{map.people.filter(p => p.family === f).length}</span></button>)}</nav>
     <div className={`ft-body${person ? " ft-has-selection" : ""}`}>
       <section className="ft-map" aria-label="Family map"><div className="ft-map-heading"><span>{family ? `${family.toUpperCase()} FAMILY` : "ALL FAMILY CONNECTIONS"}</span>{hiddenConnections > 0 && <button onClick={() => chooseFamily(null)}>Show {hiddenConnections} cross-family connections <ArrowUpRight size={11} /></button>}</div>
@@ -159,7 +200,7 @@ export default function FamilyTreeEditor() {
           <div className="ft-world" style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}>
             {layout.groups.map(g => <div key={g.family} className="ft-family-caption" style={{ left: g.x, width: g.width }}>{g.family}</div>)}
             <svg className="ft-links ft-edit-links" width={layout.width} height={layout.height} aria-hidden="true"><defs><marker id="ft-parent-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" style={{ fill: "#bca977", stroke: "none" }} /></marker></defs>{map.edges.map((edge, i) => { const g = edgeGeometry(edge, layout.nodes, i); return g ? <g key={edge.id} className={`${g.crossFamily ? "ft-cross-family" : ""}${edge.source === selected || edge.target === selected ? " ft-active-edge" : ""}`}><path d={g.d} className={edge.type === "partner" ? "ft-partner-line" : ""} markerEnd={edge.type === "parent" ? "url(#ft-parent-arrow)" : undefined} /><text x={g.x} y={g.y} textAnchor="middle">{i + 1}</text><title>{[map.people.find(p => p.id === edge.source)?.name, edge.label, map.people.find(p => p.id === edge.target)?.name].join(" — ")}</title></g> : null; })}</svg>
-            {layout.nodes.map(({ person: p, x, y }) => <button key={p.id} className={`ft-person${p.id === selected ? " is-selected" : ""}${related.has(p.id) ? " is-related" : ""}`} style={{ left: x, top: y, width: CARD_W, height: CARD_H }} aria-label={`View ${p.name}`} aria-pressed={p.id === selected} onClick={() => choosePerson(p.id)}><Portrait person={p} src={map.portraits[p.id]} /><strong>{p.name}</strong><small>{p.family}</small>{p.id === selected && <span className="ft-node-dot" />}</button>)}
+            {layout.nodes.map(({ person: p, x, y }) => <button key={p.id} className={`ft-person${p.id === selected ? " is-selected" : ""}${related.has(p.id) ? " is-related" : ""}`} style={{ left: x, top: y, width: CARD_W, height: CARD_H }} aria-label={`View ${p.name}`} aria-pressed={p.id === selected} onClick={() => choosePerson(p.id)}><Portrait person={p} src={map.portraits[p.id]} /><strong>{p.name}</strong><small>{lifespan(p) ? `${lifespan(p)} · ` : ""}{p.family}</small>{p.id === selected && <span className="ft-node-dot" />}</button>)}
           </div>
         </div>
         <footer className="ft-map-footer"><div className="ft-legend"><span /><small>Parent → child</small><span className="ft-cross-legend" /><small>Across families</small></div><div className="ft-zoom"><button aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2)}><Minus size={14} /></button><output aria-label="Zoom level">{Math.round(view.zoom * 100)}%</output><button aria-label="Zoom in" onClick={() => zoomAt(1.2)}><Plus size={14} /></button><button aria-label="Fit tree" onClick={fit}><Focus size={15} /></button></div></footer><div className="ft-map-hint"><Move size={11} /> Drag to explore · Scroll to zoom · Select a person to edit</div>
@@ -167,18 +208,19 @@ export default function FamilyTreeEditor() {
       {person && <aside className="ft-inspector" aria-label="Character details"><div className="ft-inspector-heading"><span>PERSON FILE</span><button aria-label="Close character details" onClick={() => setSelected(null)}><X size={15} /></button></div>
         <div className="ft-person-actions"><button onClick={() => setDialog({ type: "person", person })}><Pencil size={13} /> Edit person</button><button className="ft-danger" aria-label="Delete person" onClick={() => setDialog({ type: "delete", id: person.id })}><Trash2 size={13} /></button></div>
         <div className="ft-detail-portrait"><Portrait person={person} src={map.portraits[person.id]} /><span>{map.portraits[person.id] ? "PORTRAIT" : "IMAGE PLACEHOLDER"}</span></div>
-        <div className="ft-detail-copy"><p className="ft-eyebrow">{person.family} FAMILY · GENERATION {person.generation + 1}</p><h2>{person.name}</h2><p>{person.description || "Add a description using Edit person."}</p></div>
+        <div className="ft-detail-copy"><p className="ft-eyebrow">{person.family} FAMILY · GENERATION {person.generation + 1}</p><h2>{person.name}</h2>{(person.born || person.bornPlace || person.died || person.diedPlace) && <dl className="ft-life">{(person.born || person.bornPlace) && <div><dt>Born</dt><dd>{[person.born, person.bornPlace].filter(Boolean).join(", ")}</dd></div>}{(person.died || person.diedPlace) && <div><dt>Died</dt><dd>{[person.died, person.diedPlace].filter(Boolean).join(", ")}</dd></div>}</dl>}<p>{person.description || "Add a description using Edit person."}</p></div>
         <button className="ft-upload" onClick={() => uploadRef.current?.click()}><ImagePlus size={14} />{map.portraits[person.id] ? "Replace portrait" : "Add portrait"}</button><input ref={uploadRef} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload character portrait" onChange={e => { void addPortrait(e.target.files?.[0]); e.target.value = ""; }} />
         {map.portraits[person.id] && <button className="ft-remove" onClick={() => { uploadSequence.current++; const portraits = { ...mapRef.current.portraits }; delete portraits[person.id]; commit({ ...mapRef.current, portraits }, "Placeholder restored."); }}>Restore placeholder</button>}<p className="ft-local-note">JPG, PNG, WebP · saved on this device</p>
-        <div className="ft-relations"><h3>CONNECTIONS <span>{connections.length}</span></h3><button className="ft-add-link" onClick={() => setDialog({ type: "connection" })} disabled={map.people.length < 2}><Plus size={13} /> Connect to another person</button>{connections.map(edge => { const other = map.people.find(p => p.id === (edge.source === selected ? edge.target : edge.source))!; const label = edge.type === "parent" ? edge.source === selected ? "Child" : "Parent" : edge.label; return <div className="ft-connection-row" key={edge.id}><button className="ft-connection-person" onClick={() => choosePerson(other.id, other.family !== person.family)}><span className="ft-edge-number">{map.edges.indexOf(edge) + 1}</span><span><strong>{other.name}</strong><small>{label} · {other.family}</small></span></button><button aria-label={`Edit connection to ${other.name}`} onClick={() => setDialog({ type: "connection", connection: edge })}><Pencil size={12} /></button><button aria-label={`Delete connection to ${other.name}`} onClick={() => commit({ ...mapRef.current, edges: mapRef.current.edges.filter(e => e.id !== edge.id) }, "Connection deleted. Undo is available.")}><X size={12} /></button></div>; })}</div>
+        <button className="ft-add-link" onClick={() => setDialog({ type: "relationship", from: person.id })} disabled={map.people.length < 2}><Users size={13} /> How is {person.name.split(" ")[0]} related to…</button><div className="ft-relations"><h3>CONNECTIONS <span>{connections.length}</span></h3><button className="ft-add-link" onClick={() => setDialog({ type: "connection" })} disabled={map.people.length < 2}><Plus size={13} /> Connect to another person</button>{connections.map(edge => { const other = map.people.find(p => p.id === (edge.source === selected ? edge.target : edge.source))!; const label = edge.type === "parent" ? edge.source === selected ? "Child" : "Parent" : edge.label; return <div className="ft-connection-row" key={edge.id}><button className="ft-connection-person" onClick={() => choosePerson(other.id, other.family !== person.family)}><span className="ft-edge-number">{map.edges.indexOf(edge) + 1}</span><span><strong>{other.name}</strong><small>{label} · {other.family}</small></span></button><button aria-label={`Edit connection to ${other.name}`} onClick={() => setDialog({ type: "connection", connection: edge })}><Pencil size={12} /></button><button aria-label={`Delete connection to ${other.name}`} onClick={() => commit({ ...mapRef.current, edges: mapRef.current.edges.filter(e => e.id !== edge.id) }, "Connection deleted. Undo is available.")}><X size={12} /></button></div>; })}</div>
       </aside>}
     </div>
     {notice && <div className="ft-status" role="status">{notice}<button aria-label="Dismiss message" onClick={() => setNotice("")}><X size={12} /></button></div>}
     <footer className="ft-bottom"><span><i /> {saved ? "SAVED ON THIS DEVICE" : "UNSAVED CHANGES"}</span><span>{map.people.length} people · {families.length} families · {map.edges.length} connections</span></footer>
     {dialog?.type === "person" && <PersonForm person={dialog.person} family={family ?? families[0] ?? "New family"} families={families} save={savePerson} close={() => setDialog(null)} />}
     {dialog?.type === "connection" && <ConnectionForm map={map} connection={dialog.connection} source={person?.id ?? map.people[0]?.id ?? ""} save={saveConnection} close={() => setDialog(null)} />}
+    {dialog?.type === "relationship" && <RelationshipFinder map={map} from={dialog.from} show={id => { setDialog(null); choosePerson(id, true); setFamily(null); }} close={() => setDialog(null)} />}
     {dialog?.type === "delete" && <Modal title="Delete person?" close={() => setDialog(null)}><p>Delete <strong>{map.people.find(p => p.id === dialog.id)?.name}</strong> and their {map.edges.filter(e => e.source === dialog.id || e.target === dialog.id).length} connections? Their portrait will also be removed. You can undo this change.</p><div className="ft-form-actions"><button onClick={() => setDialog(null)}>Cancel</button><button className="ft-danger" onClick={() => deletePerson(dialog.id)}>Delete person and connections</button></div></Modal>}
-    {dialog?.type === "export" && <Modal title="Export relational map" close={() => { if (!exporting) setDialog(null); }}><label>Map title<input value={exportTitle} maxLength={100} onChange={e => setExportTitle(e.target.value)} /></label><p className="ft-form-hint">Includes every family, person, portrait, and connection, regardless of the current filter or zoom. SVG and PNG include a numbered connection register.</p><div className="ft-export-options"><button disabled={exporting} onClick={() => void download("svg")}><strong>SVG map</strong><small>Scalable vector · print and design tools</small></button><button disabled={exporting} onClick={() => void download("png")}><strong>PNG image</strong><small>High-resolution image · easy to share</small></button><button disabled={exporting} onClick={() => void download("json")}><strong>JSON data</strong><small>All people, relationships, and portraits</small></button></div>{exporting && <p role="status">Preparing your complete map…</p>}</Modal>}
+    {dialog?.type === "export" && <Modal title="Export relational map" close={() => { if (!exporting) setDialog(null); }}><label>Map title<input value={exportTitle} maxLength={100} onChange={e => setExportTitle(e.target.value)} /></label><p className="ft-form-hint">Includes every family, person, portrait, and connection, regardless of the current filter or zoom. SVG and PNG include a numbered connection register.</p><div className="ft-export-options"><button disabled={exporting} onClick={() => void download("svg")}><strong>SVG map</strong><small>Scalable vector · print and design tools</small></button><button disabled={exporting} onClick={() => void download("png")}><strong>PNG image</strong><small>High-resolution image · easy to share</small></button><button disabled={exporting} onClick={() => void download("json")}><strong>JSON data</strong><small>All people, relationships, and portraits</small></button><button disabled={exporting} onClick={() => void download("ged")}><strong>GEDCOM</strong><small>For Ancestry, MyHeritage, FamilySearch, Gramps · no portraits</small></button></div>{exporting && <p role="status">Preparing your complete map…</p>}</Modal>}
   </div>;
 }
 

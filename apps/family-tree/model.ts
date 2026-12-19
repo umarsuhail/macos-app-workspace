@@ -1,4 +1,6 @@
-export type Person = { id: string; name: string; family: string; role: string; description: string };
+export type Gender = "female" | "male" | "other";
+// Life details are optional; dates are kept as written, so "ABT 1900" or "12 MAR 1932" both work.
+export type Person = { id: string; name: string; family: string; role: string; description: string; gender?: Gender; born?: string; bornPlace?: string; died?: string; diedPlace?: string };
 export type Member = Person & { generation: number };
 export type Relation = "parent" | "partner" | "sibling" | "custom";
 export type Connection = { id: string; source: string; target: string; type: Relation; label: string };
@@ -15,6 +17,8 @@ export function validateMap(value: unknown): FamilyMap {
   const ids = new Set<string>();
   for (const p of m.people) {
     if (!p || typeof p.id !== "string" || ids.has(p.id) || typeof p.name !== "string" || !p.name.trim() || typeof p.family !== "string" || !p.family.trim() || typeof p.description !== "string" || !Number.isInteger(p.generation) || p.generation < 0 || p.generation > 9) throw new Error("Invalid person");
+    for (const field of ["born", "bornPlace", "died", "diedPlace"] as const) if (p[field] !== undefined && (typeof p[field] !== "string" || p[field]!.length > 120)) throw new Error("Invalid person");
+    if (p.gender !== undefined && !["female", "male", "other"].includes(p.gender)) throw new Error("Invalid person");
     ids.add(p.id);
   }
   const edges = new Set<string>();
@@ -28,6 +32,43 @@ export function connectionError(edges: Connection[], edge: Connection): string {
   if (edge.source === edge.target) return "Choose two different people.";
   if (edges.some(e => e.id !== edge.id && e.type === edge.type && e.label.toLowerCase() === edge.label.toLowerCase() && ((e.source === edge.source && e.target === edge.target) || (edge.type !== "parent" && e.source === edge.target && e.target === edge.source)))) return "That connection already exists.";
   return "";
+}
+
+const year = (value?: string) => /\b(\d{3,4})\b/.exec(value ?? "")?.[1];
+/** "1932–2008", "b. 1990" or "d. 2001", from whatever dates are known. */
+export function lifespan(person: Person) {
+  const born = year(person.born), died = year(person.died);
+  if (born && died) return `${born}–${died}`;
+  if (born) return `b. ${born}`;
+  if (died) return `d. ${died}`;
+  return "";
+}
+
+/** Rows worked out from parent links: children below their parents, partners beside each other. */
+export function arrangeGenerations(people: Member[], edges: Connection[]): Member[] {
+  const parentsOf = new Map<string, string[]>(), childrenOf = new Map<string, string[]>(), partnersOf = new Map<string, string[]>();
+  const add = (map: Map<string, string[]>, key: string, value: string) => map.set(key, [...(map.get(key) ?? []), value]);
+  for (const e of edges) {
+    if (e.type === "parent") { add(parentsOf, e.target, e.source); add(childrenOf, e.source, e.target); }
+    if (e.type === "partner") { add(partnersOf, e.source, e.target); add(partnersOf, e.target, e.source); }
+  }
+  const gen = new Map(people.map(p => [p.id, 0]));
+  for (let round = 0; round < 60; round++) {
+    let changed = false;
+    for (const p of people) {
+      const parents = parentsOf.get(p.id) ?? [];
+      let next: number;
+      if (parents.length) next = Math.max(...parents.map(id => gen.get(id) ?? 0)) + 1;
+      else {
+        const hints = [0, ...(partnersOf.get(p.id) ?? []).map(id => gen.get(id) ?? 0), ...(childrenOf.get(p.id) ?? []).map(id => (gen.get(id) ?? 1) - 1)];
+        next = Math.max(...hints);
+      }
+      next = Math.min(9, Math.max(0, next));
+      if (next !== gen.get(p.id)) { gen.set(p.id, next); changed = true; }
+    }
+    if (!changed) break;
+  }
+  return people.map(p => ({ ...p, generation: gen.get(p.id) ?? 0 }));
 }
 
 export type Node = { person: Member; x: number; y: number };
@@ -88,7 +129,7 @@ function mapSvg(map: FamilyMap) {
     return `<g><rect x="${x}" y="${y}" width="${CARD_W}" height="${CARD_H}" rx="4" fill="#1b241a" stroke="#7d8866"/>
       <clipPath id="portrait-${i}"><rect x="${x + 7}" y="${y + 7}" width="126" height="94" rx="2"/></clipPath>
       ${portrait ? `<image href="${escape(portrait)}" x="${x + 7}" y="${y + 7}" width="126" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait-${i})"/>` : `<rect x="${x + 7}" y="${y + 7}" width="126" height="94" fill="#2e3928"/><circle cx="${x + 70}" cy="${y + 40}" r="14" fill="none" stroke="#8f9c7e"/><path d="M ${x + 42} ${y + 90} Q ${x + 70} ${y + 38} ${x + 98} ${y + 90}" fill="none" stroke="#8f9c7e"/>`}
-      ${names.map((line, j) => text(x + 70, y + 119 + j * 16, line, 12, "#e8e7dd", "middle")).join("")}</g>`;
+      ${names.map((line, j) => text(x + 70, y + 119 + j * 16, line, 12, "#e8e7dd", "middle")).join("")}${lifespan(p) ? text(x + 70, y + 119 + names.length * 16, lifespan(p), 10, "#a6b095", "middle") : ""}</g>`;
   }).join("");
   let rowY = layout.height + 155;
   const register = rows.map(({ lines }, i) => { const result = text(45, rowY, `${i + 1}.`, 12, "#bca977") + lines.map((line, j) => text(80, rowY + j * 19, line)).join(""); rowY += Math.max(28, lines.length * 19 + 9); return result; }).join("");
@@ -99,7 +140,8 @@ function downloadFile(blob: Blob, filename: string) {
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-export async function exportMap(map: FamilyMap, format: "svg" | "png" | "json") {
+export async function exportMap(map: FamilyMap, format: "svg" | "png" | "json" | "ged") {
+  if (format === "ged") { const { toGedcom } = await import("./gedcom"); downloadFile(new Blob([toGedcom(map)], { type: "text/plain;charset=utf-8" }), "family-map.ged"); return; }
   if (format === "json") { downloadFile(new Blob([JSON.stringify(map, null, 2)], { type: "application/json" }), "family-map.json"); return; }
   const svg = mapSvg(map), blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   if (format === "svg") { downloadFile(blob, "family-map.svg"); return; }
