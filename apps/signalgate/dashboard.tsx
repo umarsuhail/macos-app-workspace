@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, domAnimation, m, MotionConfig, useInView, useReducedMotion } from "motion/react";
 import {
-  Activity, ArrowUpRight, Bell, Check, ChartColumn, EllipsisVertical, Gauge, LayoutGrid,
-  Map as MapIcon, MessageSquare, Package, RotateCcw, Search, Thermometer, Users, Waves,
+  Activity, ArrowUpRight, Bell, Boxes, Check, ChartColumn, EllipsisVertical, Gauge, Handshake, KeyRound,
+  LayoutGrid, MessageSquare, PhoneCall, RotateCcw, Search, Timer,
 } from "lucide-react";
 import { Aurora } from "../native-kit/kit/aurora";
 import { Avatar } from "../native-kit/kit/avatar";
@@ -14,10 +14,9 @@ import { NumberTicker } from "../native-kit/kit/number-ticker";
 import { Sparkline } from "../native-kit/kit/stat";
 import { cn } from "../native-kit/kit/utils";
 import { gaugeArc, INCOMING, MESSAGES, OVERVIEW, TASK } from "./model";
-// The farm map is set aside for now; the chart grid below took its place.
-// import { LAYERS, type Layer } from "./model";
-// import { Scene } from "./scene";
-import { GrowthChart, GrowthHeat, MixRings, PlanBars, Reveal, TideToday, WaterRadar, YieldRank } from "./charts";
+import {
+  CallsChart, EndpointRank, HealthRadar, MixRings, PlanBars, Reveal, ServiceCards, TrafficHeat, TrafficToday,
+} from "./charts";
 
 /** True a frame after mount, so CSS transitions run from their empty state. */
 function useReady() {
@@ -31,9 +30,9 @@ function useReady() {
 
 const NAV = [
   { label: "Overview", icon: LayoutGrid },
-  { label: "Farm map", icon: MapIcon },
-  { label: "Lines", icon: Waves },
-  { label: "Crew", icon: Users },
+  { label: "Services", icon: Boxes },
+  { label: "Partners", icon: Handshake },
+  { label: "API keys", icon: KeyRound },
   { label: "Messages", icon: MessageSquare },
   { label: "Reports", icon: ChartColumn },
 ];
@@ -42,10 +41,12 @@ function Mark() {
   return (
     <span className="grid size-9 place-items-center rounded-xl bg-gradient text-gradient-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]">
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <path d="M12 21V9" />
-        <path d="M12 13c-4-1-6-4-6-8 3 0 6 2 6 6" />
-        <path d="M12 10c3-1 5-3 5-7-3 0-5 2-5 5" />
-        <path d="M5 21c2-1 4-1 7 0s5 1 7 0" />
+        <path d="M12 12v9" />
+        <circle cx="12" cy="10" r="2" />
+        <path d="M8.5 6.5a5 5 0 0 0 0 7" />
+        <path d="M15.5 6.5a5 5 0 0 1 0 7" />
+        <path d="M5.6 3.6a9 9 0 0 0 0 12.8" />
+        <path d="M18.4 3.6a9 9 0 0 1 0 12.8" />
       </svg>
     </span>
   );
@@ -53,21 +54,21 @@ function Mark() {
 
 function TopBar() {
   return (
-    <header className="tw-top tw-in flex flex-wrap items-center gap-3">
+    <header className="sg-top sg-in flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-2.5">
         <Mark />
         <div className="leading-tight">
-          <div className="text-lg font-semibold tracking-tight">Tidewell</div>
-          <div className="text-[13px] text-muted-foreground">Kelp farm OS · sample data</div>
+          <div className="text-lg font-semibold tracking-tight">Signalgate</div>
+          <div className="text-[13px] text-muted-foreground">Telecom API platform · sample data</div>
         </div>
       </div>
       <div className="order-3 w-full @2xl:order-none @2xl:ml-4 @2xl:w-auto @2xl:max-w-sm @2xl:flex-1">
         <Input
-          id="tw-search"
+          id="sg-search"
           variant="glass"
           className="rounded-full"
           containerClassName="rounded-full"
-          placeholder="Search lines, buoys, crew…"
+          placeholder="Search services, endpoints, partners…"
           aria-label="Search"
           startIcon={<Search className="size-4" />}
         />
@@ -81,7 +82,7 @@ function TopBar() {
           <Avatar fallback="Noor Aziz" size={34} ring="gradient" />
           <div className="leading-tight">
             <div className="text-sm font-medium">Noor A.</div>
-            <div className="text-[12px] text-muted-foreground">Farm lead</div>
+            <div className="text-[12px] text-muted-foreground">Platform lead</div>
           </div>
         </div>
       </div>
@@ -92,20 +93,20 @@ function TopBar() {
 function Rail() {
   const [on, setOn] = useState("Overview");
   return (
-    <nav aria-label="Main" className="tw-rail material-glass surface border">
+    <nav aria-label="Main" className="sg-rail material-glass surface border">
       {NAV.map(({ label, icon: Icon }, k) => (
         <span key={label} className="contents">
-          {k === NAV.length - 1 ? <span className="tw-rail-gap" /> : null}
+          {k === NAV.length - 1 ? <span className="sg-rail-gap" /> : null}
           <button
             type="button"
             aria-label={label}
             title={label}
             aria-current={on === label ? "page" : undefined}
             onClick={() => setOn(label)}
-            className="tw-rail-item"
+            className="sg-rail-item"
           >
             <Icon className="size-[18px] shrink-0" />
-            <span className="tw-rail-text">{label}</span>
+            <span className="sg-rail-text">{label}</span>
           </button>
         </span>
       ))}
@@ -129,7 +130,7 @@ function SemiGauge({ value, ready }: { value: number; ready: boolean }) {
       ))}
       <path d={`M${60 - r} 62 A ${r} ${r} 0 0 1 ${60 + r} 62`} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="8" strokeLinecap="round" />
       <path
-        className="tw-ring"
+        className="sg-ring"
         d={`M${60 - r} 62 A ${r} ${r} 0 0 1 ${60 + r} 62`}
         fill="none" stroke="var(--primary)" strokeWidth="8" strokeLinecap="round"
         strokeDasharray={`${g.filled} ${g.total}`}
@@ -139,50 +140,50 @@ function SemiGauge({ value, ready }: { value: number; ready: boolean }) {
 }
 
 function Overview({ ready }: { ready: boolean }) {
-  const { biomass, lines, sea, vigour } = OVERVIEW;
+  const { calls, endpoints, latency, success } = OVERVIEW;
   return (
-    <Reveal i={1} label="Farm overview">
+    <Reveal i={1} label="Platform overview">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Farm overview</h2>
-          <p className="text-[13px] text-muted-foreground">Live from 20 lines and 3 probes</p>
+          <h2 className="text-lg font-semibold tracking-tight">Platform overview</h2>
+          <p className="text-[13px] text-muted-foreground">Live from 4 services and 20 endpoints</p>
         </div>
         <Button variant="glass" size="icon-sm" aria-label="Open the full overview"><ArrowUpRight className="size-4" /></Button>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="tw-tile">
-          <div className="flex items-center justify-between"><span className="tw-label">Biomass on lines</span><Package className="size-4 text-muted-foreground" /></div>
+        <div className="sg-tile">
+          <div className="flex items-center justify-between"><span className="sg-label">API calls today</span><PhoneCall className="size-4 text-muted-foreground" /></div>
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="tw-big"><NumberTicker value={biomass.value} decimals={1} /><small>{biomass.unit}</small></span>
-            <Badge variant="soft" size="sm">{biomass.status}</Badge>
+            <span className="sg-big"><NumberTicker value={calls.value} decimals={1} /><small>{calls.unit}</small></span>
+            <Badge variant="soft" size="sm">{calls.status}</Badge>
           </div>
-          <Sparkline data={biomass.trend} tone="primary" className="mt-auto h-9" />
+          <Sparkline data={calls.trend} tone="primary" className="mt-auto h-9" />
         </div>
-        <div className="tw-tile">
-          <div className="flex items-center justify-between"><span className="tw-label">Lines in range</span><Activity className="size-4 text-muted-foreground" /></div>
+        <div className="sg-tile">
+          <div className="flex items-center justify-between"><span className="sg-label">Endpoints in target</span><Activity className="size-4 text-muted-foreground" /></div>
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="tw-big"><NumberTicker value={lines.value} /><small>/ {lines.of}</small></span>
-            <Badge variant="outline" size="sm" className="border-[var(--tw-amber)]/40 text-[var(--tw-amber)]">{lines.status}</Badge>
+            <span className="sg-big"><NumberTicker value={endpoints.value} /><small>/ {endpoints.of}</small></span>
+            <Badge variant="outline" size="sm" className="border-[var(--sg-amber)]/40 text-[var(--sg-amber)]">{endpoints.status}</Badge>
           </div>
-          <div className="tw-lines" aria-label="Lines 1 to 20, two below range">
-            {Array.from({ length: lines.of }, (_, i) => (
-              <span key={i} style={{ ["--i" as string]: i }} data-low={i === 13 || i === 17 ? "" : undefined} />
+          <div className="sg-lines" aria-label="20 endpoints, two slower than target">
+            {Array.from({ length: endpoints.of }, (_, i) => (
+              <span key={i} style={{ ["--i" as string]: i }} data-low={endpoints.slow.includes(i) ? "" : undefined} />
             ))}
           </div>
         </div>
-        <div className="tw-tile">
-          <div className="flex items-center justify-between"><span className="tw-label">Sea at 4 m</span><Thermometer className="size-4 text-muted-foreground" /></div>
+        <div className="sg-tile">
+          <div className="flex items-center justify-between"><span className="sg-label">p95 latency</span><Timer className="size-4 text-muted-foreground" /></div>
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="tw-big"><NumberTicker value={sea.value} decimals={1} /><small>{sea.unit}</small></span>
-            <Badge variant="soft" size="sm">{sea.status}</Badge>
+            <span className="sg-big"><NumberTicker value={latency.value} /><small>{latency.unit}</small></span>
+            <Badge variant="soft" size="sm">{latency.status}</Badge>
           </div>
-          <div className="tw-dots" style={{ ["--fill" as string]: "58%" }} />
+          <div className="sg-dots" style={{ ["--fill" as string]: "58%" }} />
         </div>
-        <div className="tw-tile">
-          <div className="flex items-center justify-between"><span className="tw-label">{vigour.label}</span><Gauge className="size-4 text-muted-foreground" /></div>
-          <SemiGauge value={vigour.value} ready={ready} />
+        <div className="sg-tile">
+          <div className="flex items-center justify-between"><span className="sg-label">{success.label}</span><Gauge className="size-4 text-muted-foreground" /></div>
+          <SemiGauge value={success.value} ready={ready} />
           <div className="-mt-7 text-center">
-            <span className="tw-big"><NumberTicker value={vigour.value} /><small>%</small></span>
+            <span className="sg-big"><NumberTicker value={success.value} /><small>%</small></span>
           </div>
         </div>
       </div>
@@ -228,7 +229,7 @@ function TaskCard() {
       </div>
       <ol ref={ref} className="grid grid-cols-4 gap-1.5" aria-label="Task steps">
         {TASK.steps.map((st, k) => (
-          <li key={st} className="tw-seg" title={st}>
+          <li key={st} className="sg-seg" title={st}>
             <m.i
               initial={still ? false : { scaleX: 0 }}
               animate={{ scaleX: inView && k < done ? 1 : 0 }}
@@ -245,14 +246,14 @@ function TaskCard() {
             className="text-[13px] text-muted-foreground"
             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}
           >
-            {finished ? <Badge variant="soft" size="sm"><Check className="size-3" /> Landed, 2.3 kg/m</Badge> : "Boat is on its way in"}
+            {finished ? <Badge variant="soft" size="sm"><Check className="size-3" /> {TASK.finished}</Badge> : TASK.waiting}
           </m.span>
         </AnimatePresence>
         {finished ? (
           <Button variant="ghost" size="sm" onClick={() => setDone(TASK.done)}><RotateCcw className="size-3.5" /> Undo</Button>
         ) : (
           <m.span whileTap={{ scale: 0.96 }}>
-            <Button size="sm" pill onClick={() => setDone(all)}>Log the landing</Button>
+            <Button size="sm" pill onClick={() => setDone(all)}>{TASK.action}</Button>
           </m.span>
         )}
       </div>
@@ -274,9 +275,9 @@ function Messages() {
   const list = fresh ? [{ ...INCOMING, isNew: true }, ...MESSAGES.map(x => ({ ...x, isNew: false }))] : MESSAGES.map(x => ({ ...x, isNew: false }));
 
   return (
-    <Reveal i={3} label="Crew messages">
+    <Reveal i={3} label="Team messages">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-lg font-semibold tracking-tight">Crew messages</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Team messages</h2>
         <Button variant="link" size="sm" className="h-auto px-0 text-muted-foreground">View all</Button>
       </div>
       <ul ref={ref} className="grid" aria-live="polite">
@@ -289,7 +290,7 @@ function Messages() {
               transition={{ type: "spring", stiffness: 200, damping: 24 }}
               className="overflow-hidden"
             >
-              <div className={cn("mb-1 flex gap-3 rounded-lg p-2 hover:bg-white/[0.04]", msg.isNew && "tw-new")}>
+              <div className={cn("mb-1 flex gap-3 rounded-lg p-2 hover:bg-white/[0.04]", msg.isNew && "sg-new")}>
                 <Avatar fallback={msg.name} size={36} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
@@ -309,54 +310,31 @@ function Messages() {
 
 export function Dashboard() {
   const ready = useReady();
-  // The map and its layer chips are commented out for now; the charts replace them.
-  // const [layer, setLayer] = useState<Layer>("growth");
-  // const [pin, setPin] = useState<string | null>("l07");
 
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="nk-root tw" data-theme="borealis" data-material="glass">
+        <div className="nk-root sg" data-theme="borealis" data-material="glass">
           <m.div
-            className="tw-frame"
+            className="sg-frame"
             initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Aurora className="tw-aurora" intensity="subtle" />
+            <Aurora className="sg-aurora" intensity="subtle" />
             <TopBar />
             <Rail />
-            {/*
-            <section className="tw-map" aria-label="Farm map">
-              <Scene layer={layer} active={pin} onPick={id => setPin(p => (p === id ? null : id))} />
-              <div className="tw-layers" role="radiogroup" aria-label="Map layer">
-                {LAYERS.map(l => (
-                  <Button
-                    key={l.id}
-                    role="radio"
-                    aria-checked={layer === l.id}
-                    variant={layer === l.id ? "default" : "glass"}
-                    size="sm"
-                    pill
-                    className="shrink-0 justify-center"
-                    onClick={() => setLayer(l.id)}
-                  >
-                    {l.label}
-                  </Button>
-                ))}
-              </div>
-            </section>
-            */}
-            <main className="tw-charts" aria-label="Charts">
-              <GrowthChart i={0} />
-              <WaterRadar i={1} />
-              <GrowthHeat i={2} />
-              <YieldRank i={3} />
-              <TideToday i={4} />
-              <MixRings i={5} />
-              <PlanBars i={6} />
+            <main className="sg-charts" aria-label="Charts">
+              <ServiceCards i={0} />
+              <CallsChart i={4} />
+              <HealthRadar i={5} />
+              <TrafficHeat i={6} />
+              <EndpointRank i={7} />
+              <TrafficToday i={8} />
+              <MixRings i={9} />
+              <PlanBars i={10} />
             </main>
-            <aside className="tw-side" aria-label="Farm status">
+            <aside className="sg-side" aria-label="Platform status">
               <Overview ready={ready} />
               <TaskCard />
               <Messages />
