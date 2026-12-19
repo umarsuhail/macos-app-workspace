@@ -2,22 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { NAVIGATE_EVENT, PROGRESS_EVENT, useScroller } from "./scroller";
+import { SECTIONS, neighbor } from "./sections";
 
-type RouteStop = {
-  id: string;
-  label: string;
-  progress: number;
-};
-
-const stops: RouteStop[] = [
-  { id: "home", label: "Hello", progress: 0 },
-  { id: "about", label: "About Me", progress: 0.11 },
-  { id: "skills", label: "Skills", progress: 0.22 },
-  { id: "projects", label: "Projects", progress: 0.56 },
-  { id: "experience", label: "Experience", progress: 0.69 },
-  { id: "opensource", label: "Open Source", progress: 0.81 },
-  { id: "contact", label: "Contact", progress: 0.92 },
-];
+const stops = SECTIONS;
 
 const LAST_STOP = stops[stops.length - 1].progress;
 
@@ -55,7 +42,37 @@ export default function RouteMap() {
   const trackPosition = (p: number) => (p / LAST_STOP) * 100;
   const fillHeight = Math.min(trackPosition(journeyProgress), 100);
 
+  const index = Math.max(0, stops.findIndex((s) => s.id === activeId));
+
   return (
+    <>
+    {/* Narrow windows: a compact bar with the current stop and its neighbors */}
+    <nav
+      aria-label="Sections"
+      className="absolute inset-x-3 top-3 z-50 flex items-center gap-2 rounded-full border border-white/10 bg-slate-950/75 px-2 py-1.5 backdrop-blur-md @min-[40rem]:hidden"
+    >
+      <button
+        type="button"
+        aria-label="Previous section"
+        disabled={index === 0}
+        onClick={() => navigate(neighbor(activeId, -1))}
+        className="grid size-8 place-items-center rounded-full text-lg text-sky-100 disabled:opacity-30"
+      >
+        ‹
+      </button>
+      <span className="flex-1 truncate text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-100" aria-live="polite">
+        {index + 1} / {stops.length} · {stops[index].label}
+      </span>
+      <button
+        type="button"
+        aria-label="Next section"
+        disabled={index === stops.length - 1}
+        onClick={() => navigate(neighbor(activeId, 1))}
+        className="grid size-8 place-items-center rounded-full text-lg text-sky-100 disabled:opacity-30"
+      >
+        ›
+      </button>
+    </nav>
     <nav
       aria-label="Journey route map"
       className="absolute right-4 top-1/2 z-50 hidden -translate-y-1/2 @min-[40rem]:block @min-[64rem]:right-8"
@@ -113,5 +130,6 @@ export default function RouteMap() {
         })}
       </div>
     </nav>
+    </>
   );
 }

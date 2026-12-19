@@ -3,6 +3,7 @@
 import {
   motion,
   useMotionTemplate,
+  useReducedMotion,
   useScroll,
   useTransform,
   type MotionValue,
@@ -11,14 +12,23 @@ import React, { useEffect, useRef, useState } from "react";
 import { CardPortal } from "./CardPortal";
 import SpaceParticles from "./SpaceParticles";
 import { NAVIGATE_EVENT, PROGRESS_EVENT, useScroller } from "./scroller";
+import { SECTIONS, activeSection, neighbor, progressOf, type SectionId } from "./sections";
+
+const EMAIL = "umarsuhail112@gmail.com";
 
 type FlightCard = {
-  id: string;
+  id: SectionId;
   eyebrow: string;
   eyebrowIcon?: React.ReactNode;
   title: string;
   description: string;
   cta: string;
+  /**
+   * Where the button goes: another stop, an email, or a page (set `href` to link a
+   * page of your own). Without one it moves on to the next stop.
+   */
+  goTo?: SectionId | "email";
+  href?: string;
   align: "left" | "right";
   x: number;
   z: number;
@@ -37,6 +47,7 @@ const cards: FlightCard[] = [
     description:
       "I build fast, accessible interfaces with React, Next.js, and TypeScript — and add creative WebGL and motion touches that turn product ideas into polished, production-ready UI.",
     cta: "View My Work",
+    goTo: "projects",
     align: "left",
     x: -320,
     z: 0,
@@ -89,6 +100,7 @@ const cards: FlightCard[] = [
     description:
       "From startup sprints to enterprise release trains — building admin platforms, migrating legacy UI to React, owning performance budgets, and mentoring juniors on frontend fundamentals.",
     cta: "View Timeline",
+    goTo: "experience",
     align: "left",
     x: -290,
     z: -5750,
@@ -115,6 +127,7 @@ const cards: FlightCard[] = [
     description:
       "Open to frontend roles and freelance collaborations. Reach me at umarsuhail112@gmail.com, or connect on LinkedIn and GitHub to talk shop.",
     cta: "Get In Touch",
+    goTo: "email",
     align: "left",
     x: -220,
     z: -7900,
@@ -122,16 +135,6 @@ const cards: FlightCard[] = [
     tone: "dark",
   },
 ];
-
-const sectionProgressMap: Record<string, number> = {
-  home: 0,
-  about: 0.11,
-  skills: 0.22,
-  projects: 0.56,
-  experience: 0.69,
-  opensource: 0.81,
-  contact: 0.92,
-};
 
 // Dark gray-blue-emerald gradient per card, each with its own blend
 const cardGradients = [
@@ -144,20 +147,7 @@ const cardGradients = [
   "linear-gradient(140deg, #111827 8%, #0f3d5c 50%, #059669 108%)",
 ];
 
-const sectionProgressStops = cards.map((card) => sectionProgressMap[card.id]);
-
-function getActiveSectionId(progress: number) {
-  let activeId = cards[0]?.id ?? "home";
-
-  for (let i = 0; i < cards.length; i++) {
-    const stop = sectionProgressMap[cards[i].id];
-    if (progress >= stop) {
-      activeId = cards[i].id;
-    }
-  }
-
-  return activeId;
-}
+const sectionProgressStops = cards.map((card) => progressOf(card.id) ?? 0);
 
 function getRevealWindow(index: number) {
   if (index === 0) {
@@ -192,11 +182,59 @@ function getFocusWindow(index: number) {
   };
 }
 
+/** The card's button: moves to a stop, opens an email, or follows a link. */
+function CardAction({ card, className }: { card: FlightCard; className: string }) {
+  const scroller = useScroller();
+  const [copied, setCopied] = useState(false);
+  if (card.href) {
+    return (
+      <a href={card.href} target="_blank" rel="noreferrer" className={className}>
+        {card.cta}
+      </a>
+    );
+  }
+  if (card.goTo === "email") {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={`mailto:${EMAIL}`} className={className}>
+          {card.cta}
+        </a>
+        <button
+          type="button"
+          className="mt-6 rounded-full px-3 py-3 text-sm font-semibold text-sky-100/80 underline decoration-sky-200/40 underline-offset-4 transition hover:text-sky-50 @min-[40rem]:mt-8"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(EMAIL);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              setCopied(false);
+            }
+          }}
+        >
+          <span aria-live="polite">{copied ? "Copied" : "Copy email"}</span>
+        </button>
+      </div>
+    );
+  }
+  const target = card.goTo ?? neighbor(card.id, 1);
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => scroller.dispatchEvent(new CustomEvent(NAVIGATE_EVENT, { detail: { id: target } }))}
+    >
+      {card.cta}
+    </button>
+  );
+}
+
 // The site's sm: and lg: breakpoints follow the window here: @min-[40rem]: and @min-[64rem]:
 function BillboardCard({
   card,
   index,
   isMobile,
+  still,
   scrollYProgress,
   revealStart,
   revealEnd,
@@ -204,6 +242,7 @@ function BillboardCard({
   card: FlightCard;
   index: number;
   isMobile: boolean;
+  still: boolean;
   scrollYProgress: MotionValue<number>;
   revealStart: number;
   revealEnd: number;
@@ -268,7 +307,7 @@ function BillboardCard({
         scale: upcomingScale,
         background: cardGradient,
       }}
-      animate={{ y: [0, -6 - (index % 3) * 2, 0] }}
+      animate={still ? undefined : { y: [0, -6 - (index % 3) * 2, 0] }}
       transition={{
         duration: 6 + index * 0.25,
         repeat: Infinity,
@@ -302,12 +341,10 @@ function BillboardCard({
           >
             {card.description}
           </p>
-          <button
-            type="button"
-            className={`mt-6 rounded-full border px-6 py-3 text-sm font-semibold transition duration-300 hover:-translate-y-1 @min-[40rem]:mt-8 ${buttonClass}`}
-          >
-            {card.cta}
-          </button>
+          <CardAction
+            card={card}
+            className={`mt-6 inline-block rounded-full border px-6 py-3 text-sm font-semibold transition duration-300 hover:-translate-y-1 @min-[40rem]:mt-8 ${buttonClass}`}
+          />
         </motion.div>
 
         {/* Portal window into the multiverse */}
@@ -333,7 +370,9 @@ function MobileCard({ card, index }: { card: FlightCard; index: number }) {
   return (
     <section
       id={`section-${card.id}`}
-      className={`w-full rounded-3xl border p-5 @min-[40rem]:p-6 ${panelClass}`}
+      data-section={card.id}
+      aria-label={card.eyebrow}
+      className={`w-full scroll-mt-6 rounded-3xl border p-5 @min-[40rem]:p-6 ${panelClass}`}
       style={{ background: cardGradients[index % cardGradients.length] }}
     >
       <div className="flex w-full flex-col items-start text-left">
@@ -354,12 +393,10 @@ function MobileCard({ card, index }: { card: FlightCard; index: number }) {
         >
           {card.description}
         </p>
-        <button
-          type="button"
-          className={`mt-5 rounded-full border px-5 py-2.5 text-sm font-semibold transition duration-300 ${buttonClass}`}
-        >
-          {card.cta}
-        </button>
+        <CardAction
+          card={card}
+          className={`mt-5 inline-block rounded-full border px-5 py-2.5 text-sm font-semibold transition duration-300 ${buttonClass}`}
+        />
       </div>
     </section>
   );
@@ -369,12 +406,15 @@ export default function MultiverseFlight() {
   const scroller = useScroller();
   const scrollerRef = useRef(scroller);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  // With reduced motion asked for, the 3D flight becomes the plain stacked layout.
+  const reducedMotion = useReducedMotion() ?? false;
+  const isMobile = narrow || reducedMotion;
 
   // "Mobile" means a narrow window here, not a narrow browser.
   useEffect(() => {
     const observer = new ResizeObserver(() => {
-      setIsMobile(scroller.clientWidth < 1024);
+      setNarrow(scroller.clientWidth < 1024);
     });
     observer.observe(scroller);
     return () => observer.disconnect();
@@ -417,12 +457,10 @@ export default function MultiverseFlight() {
     const handleNavigation = (event: Event) => {
       const customEvent = event as CustomEvent<{ id?: string }>;
       const targetId = customEvent.detail?.id;
-      const targetProgress = targetId
-        ? sectionProgressMap[targetId]
-        : undefined;
+      const targetProgress = targetId ? progressOf(targetId) : undefined;
       const container = containerRef.current;
 
-      if (scroller.clientWidth < 1024 && targetId) {
+      if (container?.dataset.layout === "stacked" && targetId) {
         scroller.querySelector(`#section-${targetId}`)?.scrollIntoView({
           behavior: "smooth",
           block: "start",
@@ -442,18 +480,38 @@ export default function MultiverseFlight() {
 
       scroller.scrollTo({
         top: containerTop + scrollableHeight * targetProgress,
-        behavior: "smooth",
+        behavior: reducedMotion ? "auto" : "smooth",
       });
     };
 
     scroller.addEventListener(NAVIGATE_EVENT, handleNavigation);
     return () => scroller.removeEventListener(NAVIGATE_EVENT, handleNavigation);
-  }, [scroller]);
+  }, [scroller, reducedMotion]);
+
+  // In the stacked layout the scroll position doesn't line up with the flight's
+  // stops, so the section in view decides which stop is active.
+  useEffect(() => {
+    if (!isMobile) return;
+    const seen = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) seen.set((entry.target as HTMLElement).dataset.section ?? "", entry.intersectionRatio);
+        const best = SECTIONS.reduce((a, b) => ((seen.get(b.id) ?? 0) > (seen.get(a.id) ?? 0) ? b : a), SECTIONS[0]);
+        if ((seen.get(best.id) ?? 0) > 0) {
+          scroller.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: { progress: best.progress, activeId: best.id } }));
+        }
+      },
+      { root: scroller, threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    scroller.querySelectorAll("[data-section]").forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [isMobile, scroller]);
 
   useEffect(() => {
+    if (isMobile) return;
     const unsubscribe = scrollYProgress.on("change", (value) => {
       const progress = Math.min(1, Math.max(0, value));
-      const activeId = getActiveSectionId(progress);
+      const activeId = activeSection(progress);
 
       scroller.dispatchEvent(
         new CustomEvent(PROGRESS_EVENT, {
@@ -465,12 +523,13 @@ export default function MultiverseFlight() {
     return () => {
       unsubscribe();
     };
-  }, [scroller, scrollYProgress]);
+  }, [scroller, scrollYProgress, isMobile]);
 
   if (isMobile) {
     return (
       <div
         ref={containerRef}
+        data-layout="stacked"
         className="relative min-h-[100cqh] w-full overflow-x-hidden bg-transparent px-4 pb-8 pt-24"
       >
         <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
@@ -515,6 +574,7 @@ export default function MultiverseFlight() {
               card={card}
               index={index}
               isMobile={isMobile}
+              still={reducedMotion}
               scrollYProgress={scrollYProgress}
               revealStart={getRevealWindow(index).start}
               revealEnd={getRevealWindow(index).end}

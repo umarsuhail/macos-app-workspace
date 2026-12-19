@@ -1,5 +1,17 @@
 # Release notes
 
+## 2026-12-19 — Portfolio: working buttons, keyboard, deep links and reduced motion
+
+The portfolio's flight stays as it is; what changes is how it's used, following what the best portfolio and presentation sites do.
+
+- **Buttons work.** They used to do nothing. "View My Work" flies to Projects, "View Timeline" to Experience, and "Get In Touch" opens an email to the address already on the Contact card, with a "Copy email" button beside it. The other buttons move on to the next stop for now. Each card can take an `href` to link a page of your own, or a `goTo` for another stop.
+- **Keyboard:** arrow keys, Page Up and Page Down, J and K step between the seven stops like slides; Home and End jump to the first and last; 1 to 7 go straight to a stop. Pressing again mid-flight goes one further. It only listens while the Portfolio window has focus.
+- **Deep links:** opened on its own at `/apps/portfolio#projects`, it starts at that stop, and the address follows the stop you're at, so a link can point at Contact. Inside the desktop the URL is left alone.
+- **Reduced motion:** when the system asks for less motion, the 3D flight is replaced by the stacked layout narrow windows use, the cards stop floating, and jumps don't animate.
+- **Narrow windows** get a bar at the top with the current stop ("3 / 7 · Skills") and buttons to the previous and next one, where the side route map doesn't fit. In the stacked layout the active stop now follows the card in view; before, it came from scroll stops tuned for the flight, so the map could point at the wrong section.
+- The seven stops are defined once in `components/sections.ts`; the flight, the route map and the card portals used to keep three separate copies.
+- 5 new tests cover the stops, the active stop, stepping, the keys and the deep links.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
