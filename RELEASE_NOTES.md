@@ -1,5 +1,23 @@
 # Release notes
 
+## 2026-12-19 — Assistant: attachments, editing, search inside chats, custom instructions, export
+
+The Assistant now does the everyday things the leading chat apps do, and keeps its own advantage: any of ChatGPT, Claude and Grok can pick up a conversation, attachments included.
+
+- **Attach images and text files:** with the paperclip, by pasting, or by dropping them on the chat. Up to 10 per message.
+  - Images: JPEG, PNG, GIF and WebP, the kinds all three providers read. Large images are scaled down in the browser to 1568 pixels on the long side, which is what Claude reads best, and kept under 5 MB. GIFs are sent as they are. The server checks each image by its bytes, so a renamed file can't pass as one.
+  - Text and code files (Markdown, CSV, JSON, source code and anything else that reads as text, up to 300,000 characters each) are sent in `<file>` tags before the message.
+  - Images are stored with the workspace's other uploads, under `data/files/assistant/`, and shown as thumbnails in the chat. Text files can be downloaded from their chip.
+  - A message can be only attachments, with no text. A chat that starts with only attachments is named after the files.
+  - Switching providers sends the earlier attachments to the new one in its own format. The 20 most recent images are sent again with each message; older ones are named in their place, to keep requests a sensible size.
+  - Deleting a chat deletes its image files.
+- **Edit and resend:** the pencil on one of your messages opens it for editing. Sending replaces it and the replies after it, and gets a new reply from the provider now chosen. Its attachments stay.
+- **Search inside chats:** the search box finds words in any message, not only in titles, and shows the matching words under each chat's name.
+- **Custom instructions:** set once in Settings, they go to every provider with each message. They are kept in this browser.
+- **Copy a reply** with the button beside it, and **export a chat** as a Markdown file from the toolbar.
+- The database gains an `ai_attachments` table, created by the new migration `drizzle/0002_assistant_attachments.sql` when the server starts.
+- Tests in `apps/assistant/payload.test.ts` and `apps/assistant/routes.test.ts`. The route tests run the real API routes against a fresh database in a temporary folder, with the providers replaced by a stub.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
