@@ -2,15 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { aiKeys } from "@/db/schema";
 import { providerById, type ProviderId } from "@/apps/assistant/providers";
+import { anthropicMessages, openAiMessages, systemPrompt, type Turn } from "@/apps/assistant/payload";
 import { HttpError } from "./shared";
-
-export type ChatTurn = { role: "user" | "assistant"; content: string };
-
-const SYSTEM_PROMPT = [
-  "You are a helpful assistant inside a desktop workspace app.",
-  "The user can switch between AI providers in the middle of a conversation, so earlier assistant replies may have been written by a different model.",
-  "Treat the whole history as your own conversation with the user and continue it naturally. Format answers in Markdown.",
-].join(" ");
 
 const ANTHROPIC_VERSION = "2023-06-01";
 const MAX_OUTPUT_TOKENS = 8192;
@@ -82,18 +75,6 @@ export async function listModels(provider: ProviderId, key: string) {
   return models.sort((a, b) => time(b) - time(a)).map(model => model.id);
 }
 
-// Anthropic needs strictly alternating turns that start with the user; merge any runs.
-function alternating(turns: ChatTurn[]) {
-  const merged: ChatTurn[] = [];
-  for (const turn of turns) {
-    const last = merged.at(-1);
-    if (last?.role === turn.role) last.content += `\n\n${turn.content}`;
-    else merged.push({ ...turn });
-  }
-  while (merged[0]?.role === "assistant") merged.shift();
-  return merged;
-}
-
 async function* sseData(body: ReadableStream<Uint8Array>) {
   const reader = body.pipeThrough(new TextDecoderStream() as unknown as ReadableWritablePair<string, Uint8Array>).getReader();
   let buffer = "";
@@ -115,21 +96,22 @@ async function* sseData(body: ReadableStream<Uint8Array>) {
 }
 
 // Streams the reply's text, piece by piece.
-export async function* streamReply(provider: ProviderId, model: string, key: string, history: ChatTurn[], signal: AbortSignal) {
+export async function* streamReply(provider: ProviderId, model: string, key: string, history: Turn[], instructions: string, signal: AbortSignal) {
+  const system = systemPrompt(instructions);
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]);
   let response: Response;
   if (provider === "anthropic") {
     response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { ...authHeaders(provider, key), "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: MAX_OUTPUT_TOKENS, system: SYSTEM_PROMPT, messages: alternating(history), stream: true }),
+      body: JSON.stringify({ model, max_tokens: MAX_OUTPUT_TOKENS, system, messages: anthropicMessages(history), stream: true }),
       signal: timeout,
     });
   } else {
     response = await fetch(`${BASE_URL[provider]}/chat/completions`, {
       method: "POST",
       headers: { ...authHeaders(provider, key), "content-type": "application/json" },
-      body: JSON.stringify({ model, messages: [{ role: "system", content: SYSTEM_PROMPT }, ...history], stream: true }),
+      body: JSON.stringify({ model, messages: openAiMessages(history, system), stream: true }),
       signal: timeout,
     });
   }

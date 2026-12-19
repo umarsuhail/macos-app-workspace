@@ -1,7 +1,10 @@
+import type { AttachmentInfo, AttachmentKind } from "./payload";
 import type { ProviderId } from "./providers";
 
-export type Conversation = { id: string; title: string; provider: ProviderId; model: string; createdAt: number; updatedAt: number };
-export type Message = { id: string; conversationId: string; role: "user" | "assistant"; content: string; provider: ProviderId | null; model: string | null; status: "done" | "stopped" | "error"; createdAt: number };
+export type Conversation = { id: string; title: string; provider: ProviderId; model: string; createdAt: number; updatedAt: number; match?: string | null };
+export type Message = { id: string; conversationId: string; role: "user" | "assistant"; content: string; provider: ProviderId | null; model: string | null; status: "done" | "stopped" | "error"; createdAt: number; attachments?: AttachmentInfo[] };
+// A file picked for the next message: images as base64, text files as text.
+export type NewAttachment = { kind: AttachmentKind; name: string; data: string };
 export type KeyStatus = { provider: ProviderId; source: "saved" | "server" | null; hint: string | null };
 
 export type ChatEvent =
@@ -38,7 +41,8 @@ async function send(path: string, init: RequestInit = {}) {
 const call = async <T>(path: string, init?: RequestInit) => (await send(path, init)).json() as Promise<T>;
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-export const listConversations = () => call<{ conversations: Conversation[] }>("/conversations").then(result => result.conversations);
+export const listConversations = (query?: string) => call<{ conversations: Conversation[] }>(`/conversations${query ? `?q=${encodeURIComponent(query)}` : ""}`).then(result => result.conversations);
+export const attachmentUrl = (id: string, download = false) => `/api/assistant/attachments/${id}${download ? "?download" : ""}`;
 export const createConversation = (provider: ProviderId, model: string) => call<{ conversation: Conversation }>("/conversations", json("POST", { provider, model })).then(result => result.conversation);
 export const getConversation = (id: string) => call<{ conversation: Conversation; messages: Message[] }>(`/conversations/${id}`);
 export const updateConversation = (id: string, change: Partial<Pick<Conversation, "title" | "provider" | "model">>) => call(`/conversations/${id}`, json("PATCH", change));
@@ -49,7 +53,7 @@ export const saveKey = (provider: ProviderId, apiKey: string | null) => call<{ k
 export const listModels = (provider: ProviderId) => call<{ models: string[] }>(`/models?provider=${provider}`).then(result => result.models);
 
 // Streams the reply; each event is passed to onEvent as it arrives.
-export async function chat(id: string, request: { provider: ProviderId; model: string; content?: string; retry?: boolean }, onEvent: (event: ChatEvent) => void, signal: AbortSignal) {
+export async function chat(id: string, request: { provider: ProviderId; model: string; content?: string; retry?: boolean; edit?: string; attachments?: NewAttachment[]; instructions?: string }, onEvent: (event: ChatEvent) => void, signal: AbortSignal) {
   const response = await send(`/conversations/${id}/chat`, { ...json("POST", request), signal });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

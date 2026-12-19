@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, CircleAlert, KeyRound, LoaderCircle, MessageSquarePlus, Pencil, RotateCcw, Search, Square, Trash2, X } from "lucide-react";
-import { ApiError, chat, createConversation, deleteConversation, getConversation, listConversations, listKeys, listModels, saveKey, updateConversation, type Conversation, type KeyStatus, type Message } from "./api";
+import { ArrowUp, Check, CircleAlert, Copy, Download, FileText, KeyRound, LoaderCircle, MessageSquarePlus, Paperclip, Pencil, RotateCcw, Search, Square, Trash2, X } from "lucide-react";
+import { ApiError, attachmentUrl, chat, createConversation, deleteConversation, getConversation, listConversations, listKeys, listModels, saveKey, updateConversation, type Conversation, type KeyStatus, type Message } from "./api";
+import { readFiles, type Pending } from "./files";
 import { Markdown } from "./markdown";
+import { conversationMarkdown } from "./payload";
 import { PROVIDERS, providerById, type ProviderId } from "./providers";
 import "./assistant.css";
 
@@ -11,6 +13,7 @@ const LAST_CONVERSATION = "assistant-last-conversation";
 const LAST_PROVIDER = "assistant-provider";
 const LAST_MODELS = "assistant-models";
 const DRAFTS = "assistant-drafts";
+const INSTRUCTIONS = "assistant-instructions";
 
 type Streaming = { text: string; provider: ProviderId; model: string; warning?: string };
 type ModelList = string[] | "loading" | { error: string };
@@ -57,6 +60,14 @@ export default function Assistant() {
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Conversation | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [instructions, setInstructions] = useState("");
+  const [searchResults, setSearchResults] = useState<Conversation[] | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Local previews of images while their message is on its way, by attachment id.
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const abortRef = useRef<AbortController | null>(null);
   const streamText = useRef("");
   const requestedModels = useRef(new Set<ProviderId>());
@@ -102,6 +113,7 @@ export default function Assistant() {
     const restoreChoices = () => {
       setProvider(readStore<ProviderId>(LAST_PROVIDER, "anthropic"));
       setModelsByProvider(readStore(LAST_MODELS, {}));
+      setInstructions(readStore<string>(INSTRUCTIONS, ""));
     };
     listKeys().then(setKeys).catch(() => undefined);
     listConversations()
@@ -124,6 +136,15 @@ export default function Assistant() {
       .then(models => setModelLists(current => ({ ...current, [provider]: models })))
       .catch(failure => setModelLists(current => ({ ...current, [provider]: { error: errorText(failure) } })));
   }, [provider, hasKey, modelLists]);
+
+  // Searching looks inside every message on the server, a moment after typing stops.
+  useEffect(() => {
+    const term = query.trim();
+    if (!term) return;
+    let live = true;
+    const timer = setTimeout(() => { listConversations(term).then(found => { if (live) setSearchResults(found); }).catch(() => undefined); }, 250);
+    return () => { live = false; clearTimeout(timer); };
+  }, [query, conversations]);
 
   useEffect(() => {
     const box = scrollRef.current;
@@ -172,7 +193,7 @@ export default function Assistant() {
   }
 
   // ── Sending ────────────────────────────────────────────────────────────────
-  async function run(request: { content?: string; retry?: boolean }) {
+  async function run(request: { content?: string; retry?: boolean; edit?: string }) {
     if (streaming) return;
     setError(null);
     if (keys.length && !hasKey) { setError(`Add a ${providerById(provider)!.name} API key to chat with it.`); setSettingsOpen(true); return; }
@@ -180,8 +201,17 @@ export default function Assistant() {
     const token = loadToken.current; // changes if another chat is opened meanwhile
     const current = () => loadToken.current === token;
     let id = activeId;
-    const pendingUser: Message | null = request.content ? { id: `pending-${Date.now()}`, conversationId: id ?? "", role: "user", content: request.content, provider: null, model: null, status: "done", createdAt: Date.now() } : null;
-    if (pendingUser) { setMessages(list => [...list, pendingUser]); changeDraft(""); }
+    const files = request.retry || request.edit ? [] : pending;
+    const pendingUser: Message | null = !request.retry && !request.edit && (request.content || files.length)
+      ? { id: `pending-${Date.now()}`, conversationId: id ?? "", role: "user", content: request.content ?? "", provider: null, model: null, status: "done", createdAt: Date.now(), attachments: files.map(file => ({ id: file.id, name: file.name, kind: file.kind, contentType: "", size: file.size })) }
+      : null;
+    if (files.some(file => file.preview)) setPreviews(current => ({ ...current, ...Object.fromEntries(files.filter(file => file.preview).map(file => [file.id, file.preview!])) }));
+    if (pendingUser) { setMessages(list => [...list, pendingUser]); changeDraft(""); setPending([]); }
+    if (request.edit) {
+      const editedId = request.edit;
+      setMessages(list => { const at = list.findIndex(item => item.id === editedId); return at < 0 ? list : [...list.slice(0, at), { ...list[at], content: request.content ?? "" }]; });
+      setEditing(null);
+    }
     if (request.retry) setMessages(list => list.at(-1)?.role === "assistant" ? list.slice(0, -1) : list);
     stickToBottom.current = true;
     streamText.current = "";
@@ -200,10 +230,17 @@ export default function Assistant() {
         const drafts = readStore<Record<string, string>>(DRAFTS, {}); delete drafts[""]; writeStore(DRAFTS, drafts);
       }
       const conversationId = id;
-      await chat(conversationId, { provider, model: chosenModel, ...request }, event => {
+      const extra = { ...(files.length ? { attachments: files.map(({ kind, name, data }) => ({ kind, name, data })) } : {}), ...(instructions.trim() ? { instructions } : {}) };
+      await chat(conversationId, { provider, model: chosenModel, ...request, ...extra }, event => {
         if (!current()) return;
         if (event.type === "start") {
-          if (event.user) setMessages(list => list.map(item => item.id === pendingUser?.id ? event.user! : item));
+          if (event.user) {
+            setMessages(list => list.map(item => item.id === pendingUser?.id || item.id === event.user!.id ? event.user! : item));
+            if (files.some(file => file.preview)) {
+              setPreviews(current => { const next = { ...current }; for (const file of files) delete next[file.id]; return next; });
+              setTimeout(() => { for (const file of files) if (file.preview) URL.revokeObjectURL(file.preview); }, 1000);
+            }
+          }
           setConversations(list => {
             const found = list?.find(item => item.id === conversationId);
             return list && found ? [{ ...found, ...event.conversation, updatedAt: Date.now() }, ...list.filter(item => item.id !== conversationId)] : list;
@@ -229,7 +266,8 @@ export default function Assistant() {
         if (stoppedId) setTimeout(() => { if (current()) void getConversation(stoppedId).then(result => { if (current()) setMessages(result.messages); }).catch(() => undefined); }, 1000);
         return;
       }
-      if (pendingUser) { setMessages(list => list.filter(item => item.id !== pendingUser.id)); changeDraft(request.content!); }
+      if (pendingUser) { setMessages(list => list.filter(item => item.id !== pendingUser.id)); changeDraft(request.content ?? ""); setPending(files); }
+      if (request.edit && id) { const editedChat = id; void getConversation(editedChat).then(result => { if (current()) setMessages(result.messages); }).catch(() => undefined); }
       setError(errorText(failure));
       if (failure instanceof ApiError && failure.status === 400 && /API key/.test(failure.message)) setSettingsOpen(true);
     } finally {
@@ -241,7 +279,41 @@ export default function Assistant() {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     const content = draft.trim();
-    if (content && !streaming) void run({ content });
+    if ((content || pending.length) && !streaming) void run({ content });
+  }
+
+  async function addFiles(files: File[]) {
+    if (!files.length) return;
+    const { added, problems } = await readFiles(files, pending.length);
+    if (added.length) setPending(list => [...list, ...added]);
+    setError(problems.length ? problems.join(" ") : null);
+    inputRef.current?.focus();
+  }
+  function removePending(id: string) {
+    setPending(list => { const gone = list.find(item => item.id === id); if (gone?.preview) URL.revokeObjectURL(gone.preview); return list.filter(item => item.id !== id); });
+  }
+
+  function saveEdit() {
+    if (!editing || streaming) return;
+    const message = messages.find(item => item.id === editing.id);
+    const text = editing.text.trim();
+    if (!message || (!text && !message.attachments?.length)) return;
+    void run({ content: text, edit: editing.id });
+  }
+
+  function saveInstructions(value: string) {
+    setInstructions(value);
+    writeStore(INSTRUCTIONS, value.trim() ? value : null);
+  }
+
+  function exportChat() {
+    const markdown = conversationMarkdown(active?.title ?? "Chat", messages.map(item => ({ ...item, attachments: item.attachments ?? [] })));
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${(active?.title ?? "chat").replace(/[\\/:*?"<>|]+/g, " ").trim() || "chat"}.md`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -268,10 +340,13 @@ export default function Assistant() {
     } catch (failure) { setError(errorText(failure)); }
   }
 
+  const searching = !!query.trim();
   const filtered = useMemo(() => {
+    if (!searching) return conversations ?? [];
+    // Titles match at once; the server's answer adds chats that match inside a message.
     const term = query.trim().toLowerCase();
-    return (conversations ?? []).filter(item => !term || item.title.toLowerCase().includes(term));
-  }, [conversations, query]);
+    return searchResults ?? (conversations ?? []).filter(item => item.title.toLowerCase().includes(term));
+  }, [conversations, query, searchResults, searching]);
   const groups = useMemo(() => {
     const map = new Map<string, Conversation[]>();
     for (const item of filtered) { const group = dayGroup(item.updatedAt); map.set(group, [...(map.get(group) ?? []), item]); }
@@ -287,7 +362,7 @@ export default function Assistant() {
     <div className="ai">
       <aside className="ai-sidebar">
         <button type="button" className="ai-new" onClick={() => void openConversation(null)}><MessageSquarePlus size={15} />New chat</button>
-        <label className="ai-search"><Search size={13} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search chats" aria-label="Search chats" spellCheck={false} /></label>
+        <label className="ai-search"><Search size={13} /><input value={query} onChange={event => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search chats and messages" aria-label="Search chats and messages" spellCheck={false} /></label>
         <nav aria-label="Conversations">
           {!conversations && !loadError && <p className="ai-side-note"><LoaderCircle size={14} className="ai-spin" /> Loading…</p>}
           {loadError && <p className="ai-side-note error">{loadError}</p>}
@@ -305,7 +380,7 @@ export default function Assistant() {
                     <>
                       <button type="button" className="ai-conv-open" onClick={() => void openConversation(item.id)} title={`${item.title} — ${providerById(item.provider)?.name} · ${item.model}`}>
                         <ProviderMark provider={item.provider} size={16} />
-                        <span>{item.title}</span>
+                        <span>{item.title}{searching && item.match && <small className="ai-match">{item.match}</small>}</span>
                       </button>
                       <span className="ai-conv-actions">
                         <button type="button" className="ai-icon" onClick={() => setRenaming({ id: item.id, title: item.title })} aria-label={`Rename ${item.title}`}><Pencil size={12} /></button>
@@ -319,7 +394,7 @@ export default function Assistant() {
           ))}
         </nav>
         <button type="button" className="ai-settings-button" onClick={() => setSettingsOpen(true)}>
-          <KeyRound size={14} />API keys
+          <KeyRound size={14} />Settings and keys
           <span className="ai-key-dots">{PROVIDERS.map(item => <i key={item.id} className={keyFor(item.id)?.source ? "on" : ""} title={`${item.name}: ${keyFor(item.id)?.source ? "ready" : "no key"}`} />)}</span>
         </button>
       </aside>
@@ -339,9 +414,13 @@ export default function Assistant() {
             {modelList === "loading" && <LoaderCircle size={12} className="ai-spin" />}
             <datalist id={`ai-models-${provider}`}>{Array.isArray(modelList) && modelList.map(id => <option key={id} value={id} />)}</datalist>
           </label>
+          {messages.length > 0 && <button type="button" className="ai-icon" onClick={exportChat} aria-label="Export chat as Markdown" title="Export as Markdown"><Download size={14} /></button>}
         </header>
 
-        <div className="ai-scroll" ref={scrollRef} onScroll={event => { const box = event.currentTarget; stickToBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60; }}>
+        <div className="ai-scroll" ref={scrollRef}
+          onDragOver={event => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
+          onDragLeave={event => { if (event.currentTarget === event.target) setDragging(false); }}
+          onDrop={event => { event.preventDefault(); setDragging(false); void addFiles([...event.dataTransfer.files]); }} onScroll={event => { const box = event.currentTarget; stickToBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60; }}>
           {loadingChat ? <div className="ai-empty"><LoaderCircle size={20} className="ai-spin" /></div>
             : !messages.length && !streaming ? (
               <div className="ai-empty">
@@ -352,7 +431,16 @@ export default function Assistant() {
               </div>
             ) : (
               <div className="ai-thread">
-                {messages.map((message, index) => <MessageView key={message.id} message={message} previous={messages.slice(0, index).reverse().find(item => item.role === "assistant" && item.status !== "error")} />)}
+                {messages.map((message, index) => (
+                  <MessageView key={message.id} message={message} previous={messages.slice(0, index).reverse().find(item => item.role === "assistant" && item.status !== "error")}
+                    previews={previews}
+                    editing={editing?.id === message.id ? editing.text : undefined}
+                    canEdit={!streaming && !message.id.startsWith("pending-") && !message.id.startsWith("stopped-")}
+                    onEdit={() => setEditing({ id: message.id, text: message.content })}
+                    onEditChange={text => setEditing(current => current && { ...current, text })}
+                    onEditSave={saveEdit}
+                    onEditCancel={() => setEditing(null)} />
+                ))}
                 {streaming && (
                   <MessageView
                     message={{ id: "streaming", conversationId: "", role: "assistant", content: streaming.text, provider: streaming.provider, model: streaming.model, status: "done", createdAt: 0 }}
@@ -372,17 +460,33 @@ export default function Assistant() {
               <RotateCcw size={13} />{last?.role === "user" ? "Get a reply" : "Try again"} with {providerInfo.name}
             </button>
           )}
+          {dragging && <div className="ai-drop" aria-hidden="true">Drop images or text files to attach them</div>}
+          {pending.length > 0 && (
+            <ul className="ai-pending" aria-label="Attached to this message">
+              {pending.map(file => (
+                <li key={file.id}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the picked file */}
+                  {file.preview ? <img src={file.preview} alt="" /> : <FileText size={15} />}
+                  <span title={file.name}>{file.name}</span>
+                  <button type="button" className="ai-icon" onClick={() => removePending(file.id)} aria-label={`Remove ${file.name}`}><X size={12} /></button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="ai-input">
-            <textarea ref={inputRef} rows={1} value={draft} onChange={event => changeDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={messages.length ? `Continue with ${providerInfo.name}…` : `Message ${providerInfo.name}…`} aria-label="Message" />
+            <button type="button" className="ai-attach" onClick={() => fileInput.current?.click()} aria-label="Attach images or text files" title="Attach images or text files"><Paperclip size={15} /></button>
+            <input ref={fileInput} type="file" multiple hidden onChange={event => { void addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
+            <textarea ref={inputRef} rows={1} value={draft} onChange={event => changeDraft(event.target.value)} onKeyDown={onComposerKey}
+              onPaste={event => { const files = [...event.clipboardData.files]; if (files.length) { event.preventDefault(); void addFiles(files); } }} placeholder={messages.length ? `Continue with ${providerInfo.name}…` : `Message ${providerInfo.name}…`} aria-label="Message" />
             {streaming
               ? <button type="button" className="ai-send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop"><Square size={12} fill="currentColor" /></button>
-              : <button type="submit" className="ai-send" disabled={!draft.trim()} aria-label="Send"><ArrowUp size={16} /></button>}
+              : <button type="submit" className="ai-send" disabled={!draft.trim() && !pending.length} aria-label="Send"><ArrowUp size={16} /></button>}
           </div>
-          <small className="ai-hint">Enter to send · Shift+Enter for a new line · {providerInfo.name} sees the whole conversation, including replies from other assistants</small>
+          <small className="ai-hint">Enter to send · Shift+Enter for a new line · Paste or drop images and files · {providerInfo.name} sees the whole conversation, including replies from other assistants</small>
         </form>
       </main>
 
-      {settingsOpen && <KeySettings keys={keys} onChange={updated => { setKeys(updated); setModelLists({}); requestedModels.current.clear(); }} onClose={() => { setSettingsOpen(false); inputRef.current?.focus(); }} />}
+      {settingsOpen && <KeySettings instructions={instructions} onInstructions={saveInstructions} keys={keys} onChange={updated => { setKeys(updated); setModelLists({}); requestedModels.current.clear(); }} onClose={() => { setSettingsOpen(false); inputRef.current?.focus(); }} />}
       {confirmDelete && (
         <div className="ai-dialog-backdrop" onMouseDown={() => setConfirmDelete(null)}>
           <div className="ai-dialog" role="alertdialog" aria-label="Delete chat" onMouseDown={event => event.stopPropagation()}>
@@ -399,8 +503,58 @@ export default function Assistant() {
   );
 }
 
-function MessageView({ message, previous, streaming, warning }: { message: Message; previous?: Message; streaming?: boolean; warning?: string }) {
-  if (message.role === "user") return <div className="ai-msg user"><div className="ai-bubble">{message.content}</div></div>;
+type EditProps = { previews?: Record<string, string>; editing?: string; canEdit?: boolean; onEdit?: () => void; onEditChange?: (text: string) => void; onEditSave?: () => void; onEditCancel?: () => void };
+
+function Attachments({ message, previews }: { message: Message; previews?: Record<string, string> }) {
+  if (!message.attachments?.length) return null;
+  return (
+    <div className="ai-attachments">
+      {message.attachments.map(item => {
+        const local = previews?.[item.id];
+        const saved = !message.id.startsWith("pending-");
+        return item.kind === "image"
+          ? <a key={item.id} href={saved ? attachmentUrl(item.id) : local} target="_blank" rel="noreferrer" className="ai-thumb" title={item.name}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- an attachment from the workspace's own storage */}
+            <img src={saved ? attachmentUrl(item.id) : local} alt={item.name} />
+          </a>
+          : <a key={item.id} href={saved ? attachmentUrl(item.id, true) : undefined} className="ai-file" title={`Download ${item.name}`}><FileText size={14} /><span>{item.name}</span></a>;
+      })}
+    </div>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button type="button" className="ai-icon" aria-label="Copy reply" title="Copy reply" onClick={() => { void navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }}>
+      {copied ? <Check size={13} /> : <Copy size={13} />}
+    </button>
+  );
+}
+
+function MessageView({ message, previous, streaming, warning, previews, editing, canEdit, onEdit, onEditChange, onEditSave, onEditCancel }: { message: Message; previous?: Message; streaming?: boolean; warning?: string } & EditProps) {
+  if (message.role === "user") {
+    if (editing !== undefined) {
+      return (
+        <div className="ai-msg user editing">
+          <textarea className="ai-edit" autoFocus value={editing} aria-label="Edit message" onChange={event => onEditChange?.(event.target.value)}
+            onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); onEditSave?.(); } if (event.key === "Escape") onEditCancel?.(); }} />
+          <div className="ai-edit-actions">
+            <small>Replies after this message are replaced.</small>
+            <button type="button" className="ai-button" onClick={onEditCancel}>Cancel</button>
+            <button type="button" className="ai-button primary" onClick={onEditSave}>Send</button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="ai-msg user">
+        <Attachments message={message} previews={previews} />
+        {message.content && <div className="ai-bubble">{message.content}</div>}
+        {canEdit && <button type="button" className="ai-icon ai-edit-button" onClick={onEdit} aria-label="Edit and resend" title="Edit and resend"><Pencil size={12} /></button>}
+      </div>
+    );
+  }
   const info = providerById(message.provider);
   const switched = previous && previous.provider !== message.provider;
   return (
@@ -412,6 +566,7 @@ function MessageView({ message, previous, streaming, warning }: { message: Messa
           <strong>{info?.name ?? "Assistant"}</strong>
           <small>{message.model}</small>
           {message.status === "stopped" && <small className="ai-tag">stopped</small>}
+          {!streaming && message.status !== "error" && message.content && <span className="ai-msg-tools"><CopyButton text={message.content} /></span>}
         </div>
         {message.status === "error"
           ? <p className="ai-failed"><CircleAlert size={14} />{message.content}</p>
@@ -423,7 +578,7 @@ function MessageView({ message, previous, streaming, warning }: { message: Messa
   );
 }
 
-function KeySettings({ keys, onChange, onClose }: { keys: KeyStatus[]; onChange: (keys: KeyStatus[]) => void; onClose: () => void }) {
+function KeySettings({ keys, instructions, onInstructions, onChange, onClose }: { keys: KeyStatus[]; instructions: string; onInstructions: (value: string) => void; onChange: (keys: KeyStatus[]) => void; onClose: () => void }) {
   const [values, setValues] = useState<Partial<Record<ProviderId, string>>>({});
   const [busy, setBusy] = useState<ProviderId | null>(null);
   const [errors, setErrors] = useState<Partial<Record<ProviderId, string>>>({});
@@ -445,7 +600,13 @@ function KeySettings({ keys, onChange, onClose }: { keys: KeyStatus[]; onChange:
   return (
     <div className="ai-dialog-backdrop" onMouseDown={onClose} onKeyDown={event => { if (event.key === "Escape") onClose(); }}>
       <div className="ai-dialog ai-keys" role="dialog" aria-label="API keys" onMouseDown={event => event.stopPropagation()}>
-        <div className="ai-dialog-title"><h2>API keys</h2><button type="button" className="ai-icon" onClick={onClose} aria-label="Close"><X size={14} /></button></div>
+        <div className="ai-dialog-title"><h2>Settings</h2><button type="button" className="ai-icon" onClick={onClose} aria-label="Close"><X size={14} /></button></div>
+        <label className="ai-instructions">
+          <strong>Custom instructions</strong>
+          <small>Every provider gets these with each message, such as how you like answers written or what to know about you. They&apos;re kept in this browser.</small>
+          <textarea value={instructions} maxLength={8000} rows={4} placeholder="For example: I'm a frontend engineer. Keep answers short and show TypeScript examples." onChange={event => onInstructions(event.target.value)} />
+        </label>
+        <h3 className="ai-section-title">API keys</h3>
         <p>Keys are kept on this workspace&apos;s server and used only to call each provider. They&apos;re never shown again after you save them.</p>
         {PROVIDERS.map(item => {
           const status = keys.find(key => key.provider === item.id);

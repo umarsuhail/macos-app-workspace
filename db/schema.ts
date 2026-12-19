@@ -45,6 +45,21 @@ export const aiMessages = sqliteTable("ai_messages", {
   createdAt: integer("created_at").notNull(),
 }, table => [index("ai_messages_conversation_created").on(table.conversationId, table.createdAt)]);
 
+// Images and text files sent with an Assistant message. An image's bytes are kept in
+// storage under `key`; a text file's contents are kept here in `text`.
+export const aiAttachments = sqliteTable("ai_attachments", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  messageId: text("message_id").notNull().references(() => aiMessages.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  kind: text("kind").notNull(), // "image" | "text"
+  contentType: text("content_type").notNull(),
+  size: integer("size").notNull(),
+  key: text("key"),
+  text: text("text"),
+  createdAt: integer("created_at").notNull(),
+}, table => [index("ai_attachments_message").on(table.messageId)]);
+
 // API keys the user saved in the Assistant. They are never sent back to the browser.
 export const aiKeys = sqliteTable("ai_keys", {
   ownerId: text("owner_id").notNull(),
