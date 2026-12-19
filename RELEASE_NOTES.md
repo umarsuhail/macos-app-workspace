@@ -1,5 +1,15 @@
 # Release notes
 
+## 2026-12-19 — Workspace packages
+
+The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
+
+- `package.json` lists `packages/*` as workspaces. A folder in `packages/` with its own `package.json` is installed by the usual `npm install` and can be imported by its package name from the shell and the apps.
+- npm stays the package manager, and `package-lock.json` keeps its format. The only change in it is the workspaces line.
+- `npm test` also runs tests in `packages/` and `scripts/`, so tests that ship with a package run with the rest.
+- A new test checks the workspace setup: the workspaces in `package.json` and the lockfile, the test command, and that no other package manager's lockfile sneaks in.
+- The README's project layout lists `packages/`.
+
 ## 2026-12-17 — Tidewell
 
 A new app in the workspace: a concept dashboard for a kelp farm, built with native-kit (borealis theme, glass material) and animated with motion. It opens on the desktop like any other app, and on its own at `/apps/tidewell`, which also fits a phone.
