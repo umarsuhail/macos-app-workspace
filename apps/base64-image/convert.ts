@@ -53,6 +53,8 @@ function readBase64(blob: Blob) {
   });
 }
 
+export function readBlobBase64(blob: Blob) { return readBase64(blob); }
+
 export async function encodeFile(file: File): Promise<Encoded> {
   if (file.size > MAX_BYTES) throw new Error(`That file is ${formatSize(file.size)}. Images up to ${formatSize(MAX_BYTES)} can be converted.`);
   // The type comes from the file's own bytes, since names and browser-reported types can be wrong.
@@ -62,26 +64,83 @@ export async function encodeFile(file: File): Promise<Encoded> {
   return { name: file.name, type, size: file.size, base64: await readBase64(file) };
 }
 
-export type Format = "dataurl" | "base64" | "css" | "html" | "markdown";
-export const FORMATS: { id: Format; label: string }[] = [
-  { id: "dataurl", label: "Data URL" },
-  { id: "base64", label: "Base64" },
-  { id: "css", label: "CSS" },
-  { id: "html", label: "HTML" },
-  { id: "markdown", label: "Markdown" },
+export type Format = "dataurl" | "base64" | "css" | "cssclass" | "html" | "react" | "markdown" | "json" | "js" | "favicon" | "base64url" | "wrapped";
+export const FORMATS: { id: Format; label: string; title: string }[] = [
+  { id: "dataurl", label: "Data URL", title: "The data: URL on its own" },
+  { id: "base64", label: "Base64", title: "Only the Base64 text" },
+  { id: "css", label: "CSS", title: "A background-image declaration" },
+  { id: "cssclass", label: "CSS class", title: "A class named after the file, with the image's width and height" },
+  { id: "html", label: "HTML", title: "An <img> tag with alt text, width and height" },
+  { id: "react", label: "React", title: "A JSX <img> element with width and height" },
+  { id: "markdown", label: "Markdown", title: "A Markdown image" },
+  { id: "json", label: "JSON", title: "Name, type, size and data URL as JSON" },
+  { id: "js", label: "JavaScript", title: "An exported constant named after the file" },
+  { id: "favicon", label: "Favicon", title: "A <link rel=\"icon\"> tag for a page's head" },
+  { id: "base64url", label: "Base64URL", title: "URL-safe Base64 without padding, as used in JWTs and URLs" },
+  { id: "wrapped", label: "76-char lines", title: "Base64 wrapped at 76 characters, as email and PEM files expect" },
 ];
+
+// What an output is made from. compactUrl, when set, is used in place of the Base64
+// data URL: the smaller URL-encoded form an SVG can take.
+export type OutputSource = { name: string; mime: string; base64: string; width?: number; height?: number; compactUrl?: string };
 
 export const dataUrl = (mime: string, base64: string) => `data:${mime};base64,${base64}`;
 
-export function formatOutput(format: Format, mime: string, base64: string) {
-  const url = dataUrl(mime, base64);
+const words = (name: string) => stem(name).split(/[^A-Za-z0-9]+/).filter(Boolean);
+export function identifierFor(name: string) {
+  const parts = words(name.startsWith(".") && !name.slice(1).includes(".") ? "" : name);
+  const camel = parts.map((part, index) => (index ? part[0].toUpperCase() + part.slice(1) : part[0].toLowerCase() + part.slice(1))).join("");
+  if (!camel) return "image";
+  return /^\d/.test(camel) ? `image${camel[0].toUpperCase()}${camel.slice(1)}` : camel;
+}
+function classNameFor(name: string) {
+  const slug = words(name).join("-").toLowerCase();
+  return !slug ? "image" : /^\d/.test(slug) ? `img-${slug}` : slug;
+}
+const altFor = (name: string) => stem(name).replace(/"/g, "'");
+
+export function formatOutput(format: Format, source: OutputSource, names = { identifier: identifierFor(source.name), className: classNameFor(source.name) }) {
+  const url = source.compactUrl ?? dataUrl(source.mime, source.base64);
+  const sized = source.width && source.height;
   switch (format) {
     case "dataurl": return url;
-    case "base64": return base64;
+    case "base64": return source.base64;
     case "css": return `background-image: url("${url}");`;
-    case "html": return `<img src="${url}" alt="">`;
-    case "markdown": return `![](${url})`;
+    case "cssclass": return `.${names.className} {\n  background-image: url("${url}");${sized ? `\n  width: ${source.width}px;\n  height: ${source.height}px;` : ""}\n}`;
+    case "html": return `<img src="${url}" alt="${altFor(source.name)}"${sized ? ` width="${source.width}" height="${source.height}"` : ""}>`;
+    case "react": return `<img src="${url}" alt="${altFor(source.name)}"${sized ? ` width={${source.width}} height={${source.height}}` : ""} />`;
+    case "markdown": return `![${stem(source.name).replace(/[[\]]/g, "")}](${url})`;
+    case "json": return JSON.stringify({ name: source.name, type: source.mime, ...(sized ? { width: source.width, height: source.height } : {}), dataUrl: url }, null, 2);
+    case "js": return `export const ${names.identifier} = ${JSON.stringify(url)};`;
+    case "favicon": return `<link rel="icon" type="${source.mime}" href="${url}">`;
+    case "base64url": return source.base64.replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+    case "wrapped": return source.base64.match(/.{1,76}/g)?.join("\n") ?? "";
   }
+}
+
+// Several images in one piece of text, shaped by the format: a JSON array, one export
+// per image, classes and tags one after another. Names that repeat get a number.
+export function combineOutputs(format: Format, sources: OutputSource[]) {
+  if (format === "json") return `[\n${sources.map(source => formatOutput("json", source).replace(/^/gm, "  ")).join(",\n")}\n]`;
+  const used = new Map<string, number>();
+  const unique = (name: string) => { const count = (used.get(name) ?? 0) + 1; used.set(name, count); return count === 1 ? name : `${name}${count}`; };
+  const usedClasses = new Map<string, number>();
+  const uniqueClass = (name: string) => { const count = (usedClasses.get(name) ?? 0) + 1; usedClasses.set(name, count); return count === 1 ? name : `${name}-${count}`; };
+  const parts = sources.map(source => formatOutput(format, source, { identifier: unique(identifierFor(source.name)), className: uniqueClass(classNameFor(source.name)) }));
+  return parts.join(format === "js" || format === "favicon" ? "\n" : "\n\n");
+}
+
+// The smallest data URL an SVG can have: its own text, minimally percent-encoded. It
+// works in CSS, HTML and Markdown, and is usually about a third smaller than Base64.
+export function svgDataUrl(svg: string) {
+  let body = svg.replace(/^\uFEFF/, "").trim().replace(/\s+/g, " ").replace(/>\s+</g, "><");
+  if (!body.includes("'")) body = body.replace(/"/g, "'");
+  return `data:image/svg+xml,${body.replace(/[\r\n%#()<>?[\\\]^`{|}"]/g, character => encodeURIComponent(character))}`;
+}
+
+export function fitWithin(width: number, height: number, max: number) {
+  const scale = Math.min(1, max / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
 export type Decoded = { ok: true; bytes: Uint8Array; base64: string; type: ImageType } | { ok: false; error: string };
@@ -122,6 +181,22 @@ export function decodeInput(text: string): Decoded | null {
     return { ok: false, error: `This decodes to ${formatSize(bytes.length)} that isn't a supported image.${hint} Supported: ${SUPPORTED_LABELS}.` };
   }
   return { ok: true, bytes, base64, type: { mime: type.mime, ext: type.ext, label: type.label } };
+}
+
+// Every Base64 image inside a piece of text, such as a CSS file or a page's HTML, in the
+// order they appear and once each. skipped counts data URLs that aren't images.
+export function findDataUrls(text: string): { images: Extract<Decoded, { ok: true }>[]; skipped: number } {
+  const images: Extract<Decoded, { ok: true }>[] = [];
+  const seen = new Set<string>();
+  let skipped = 0;
+  for (const match of text.matchAll(new RegExp(DATA_URL.source, "gi"))) {
+    const result = decodeInput(match[0]);
+    if (!result?.ok) { skipped++; continue; }
+    if (seen.has(result.base64)) continue;
+    seen.add(result.base64);
+    images.push(result);
+  }
+  return { images, skipped };
 }
 
 function fromBase64(base64: string) {
