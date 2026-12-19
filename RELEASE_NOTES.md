@@ -1,5 +1,21 @@
 # Release notes
 
+## 2026-12-19 — JSON Viewer: query, table, repair, compare and export
+
+JSON Viewer now covers what people reach for jq, JSON Crack, JSON Hero and online repair and diff tools to do, without leaving the window.
+
+- **Query:** a new tab runs JSONPath as you type: `$..name`, `$.items[0:3]`, `$.users[?(@.age > 30 && @.active)]`, regular expressions with `=~ /text/i`, wildcards and recursive search. The leading `$` can be left out. Each match shows its path and value; clicking one opens it in the inspector, and the values or paths can be copied.
+- **Table:** lists of records show as a sortable table, with nested objects as dotted columns such as `author.name`. A menu picks which list to show, clicking a header sorts (numbers by value, text naturally, empty cells last), clicking a row inspects it, and the table downloads as CSV. Big tables show 200 rows at a time.
+- **Repair:** a Repair button fixes almost-JSON: `//`, `/* */` and `#` comments, single quotes, bare keys, trailing and missing commas, `True`, `None`, `undefined`, `NaN`, and documents cut off before their closing brackets. A parse error now gives its line and column, marks the line number, and a click moves the cursor there.
+- **Compare:** paste another version to list what was added, removed and changed, with paths. Records with an `id` are matched even when the list order changed. The other version is repaired first if it needs it.
+- **Convert:** TypeScript interfaces and a JSON Schema (draft 2020-12) inferred from the data, with list items merged so keys missing from some items become optional, plus YAML, CSV and minified JSON. Each copies or downloads.
+- **Search:** shows "3 of 12", steps through matches with Enter, Shift+Enter or the arrows, scrolls to each one, and can hide everything that doesn't match.
+- **Sort keys** puts every object's keys in A to Z order at every level.
+- The tree shows 200 children of a node at first, with a button for more, so large files stay quick.
+- Files can be dropped on the input, and `.jsonc`, `.json5` and `.geojson` files open from Upload.
+- Your last input is kept in this browser between visits (up to 2 MB).
+- 15 new tests cover the query engine, repair, error position, the TypeScript, JSON Schema, YAML and CSV output, tables, compare, key sorting and search.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
