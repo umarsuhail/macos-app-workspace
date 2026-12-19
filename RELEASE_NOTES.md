@@ -1,5 +1,15 @@
 # Release notes
 
+## 2026-12-19 — Signalgate: search, alerts and error budgets
+
+Signalgate (the dashboard that took Tidewell's place) gets three things API monitoring tools like Datadog and Grafana are used for every day. The data is still the sample data.
+
+- **Search works.** Type in the top bar (or press / to jump there) and matching services, endpoints and health signals appear as you type, matched on every word. Arrow keys move through them; Enter or a click scrolls to that card and lights it up briefly.
+- **Alerts come from the readings.** The bell's count is no longer fixed at two: it lists what's outside the platform's targets, worst first. With the sample data that's Seller onboarding and Number porting below the 99% success target, Seller onboarding over the 250 ms p95 target, the quota signal under 70% of its target, and the two slow endpoints. Each alert opens the card it's about. Opening the list marks them seen.
+- **Error budgets:** a new card shows, for each service, how much of its error budget is left and how fast it's failing compared with what the target allows, with 99%, 99.5% and 99.9% targets to switch between. Spent budgets show in red, nearly spent in amber.
+- The targets live in one place, `SLO` in `model.ts`.
+- 3 new tests cover the error budget sums, the alert rules and the search.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.

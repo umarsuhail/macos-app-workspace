@@ -183,3 +183,62 @@ export const TRAFFIC = {
   nowAt: 0.41,
   next: "Peak 18:40",
 };
+
+/** Targets the alerts and error budgets measure against. */
+export const SLO = { latencyMs: 250, success: 99, signal: 0.7 };
+
+type ServiceRow = (typeof SERVICES)[number];
+type HealthRow = (typeof HEALTH)[number];
+
+/**
+ * How much of a service's error budget is used: `burn` is failures as a multiple of
+ * what the target allows (1 means exactly on budget) and `left` the share still unspent.
+ */
+export function errorBudget(successPct: number, targetPct: number) {
+  const allowed = Math.max(0.0001, 100 - targetPct);
+  const failed = Math.max(0, 100 - successPct);
+  const burn = failed / allowed;
+  return { allowed, failed, burn, left: Math.max(0, 1 - burn) };
+}
+
+export type Alert = { id: string; severity: "critical" | "warning"; title: string; detail: string; target: string };
+
+/** Alerts worked out from the readings against SLO: failing services first, then slow ones, weak signals and slow endpoints. */
+export function alertsFor(services: readonly ServiceRow[], health: readonly HealthRow[], endpoints: { value: number; of: number }): Alert[] {
+  const critical: Alert[] = [];
+  const warning: Alert[] = [];
+  for (const sv of services) {
+    if (sv.success < SLO.success) {
+      critical.push({ id: `success-${sv.id}`, severity: "critical", title: `${sv.name} is failing too often`, detail: `${sv.success}% of calls succeed, below the ${SLO.success}% target`, target: `sg-service-${sv.id}` });
+    }
+    if (sv.p95 > SLO.latencyMs) {
+      warning.push({ id: `latency-${sv.id}`, severity: "warning", title: `${sv.name} is slow`, detail: `p95 latency is ${sv.p95} ms, over the ${SLO.latencyMs} ms target`, target: `sg-service-${sv.id}` });
+    }
+  }
+  for (const h of health) {
+    if (h.value < SLO.signal) {
+      warning.push({ id: `signal-${h.axis}`, severity: "warning", title: `${h.axis} is low`, detail: `At ${Math.round(h.value * 100)}% of its target (${h.read})`, target: "sg-health" });
+    }
+  }
+  const slow = endpoints.of - endpoints.value;
+  if (slow > 0) {
+    warning.push({ id: "endpoints-slow", severity: "warning", title: `${slow} endpoint${slow === 1 ? " is" : "s are"} slower than target`, detail: `${endpoints.value} of ${endpoints.of} endpoints are within target`, target: "sg-overview" });
+  }
+  return [...critical, ...warning];
+}
+
+export type SearchHit = { kind: "Service" | "Endpoint" | "Signal"; label: string; detail: string; target: string };
+
+/** Matches every word of the query against services, endpoints and health signals. */
+export function searchDashboard(query: string): SearchHit[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const all: (SearchHit & { words: string })[] = [
+    ...SERVICES.map(sv => ({ kind: "Service" as const, label: sv.name, detail: `${sv.calls}M calls · p95 ${sv.p95} ms · ${sv.status}`, target: `sg-service-${sv.id}`, words: `${sv.name} ${sv.short} ${sv.id} ${sv.status}` })),
+    ...ENDPOINTS.map(e => ({ kind: "Endpoint" as const, label: e.path, detail: `${e.kcpm}k calls a minute`, target: "sg-endpoints", words: e.path.replace(/\//g, " ") })),
+    ...HEALTH.map(h => ({ kind: "Signal" as const, label: h.axis, detail: `${h.read} · ${Math.round(h.value * 100)}% of target`, target: "sg-health", words: h.axis })),
+  ];
+  return all
+    .filter(item => words.every(w => item.words.toLowerCase().includes(w)))
+    .map(item => ({ kind: item.kind, label: item.label, detail: item.detail, target: item.target }));
+}
