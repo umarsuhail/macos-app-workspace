@@ -1,16 +1,17 @@
 "use client";
-// The chart cards that took the farm map's place. Hand-drawn SVG, animated with motion.
+// The chart cards. Hand-drawn SVG, animated with motion.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { animate, AnimatePresence, m, useInView, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import { ArrowLeftRight, Droplets, Waves } from "lucide-react";
+import { ArrowLeftRight, BadgeCheck, CreditCard, Repeat, ShieldCheck, Smartphone, Store, Zap, type LucideIcon } from "lucide-react";
 import { Badge } from "../native-kit/kit/badge";
 import { Button } from "../native-kit/kit/button";
 import { Card } from "../native-kit/kit/card";
 import { NumberTicker } from "../native-kit/kit/number-ticker";
 import { SegmentedControl } from "../native-kit/kit/segmented-control";
+import { Sparkline } from "../native-kit/kit/stat";
 import { cn } from "../native-kit/kit/utils";
 import {
-  barHeights, GROWTH, HEAT, heatLevel, linePath, MIX, PLAN, pointAt, radarPoints, rankBy, TIDE, WATER, YIELD,
+  barHeights, ENDPOINTS, HEALTH, HEAT, heatLevel, linePath, MIX, PLAN, pointAt, radarPoints, rankBy, SERVICES, THROUGHPUT, TRAFFIC,
 } from "./model";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -58,36 +59,36 @@ function Head({ title, sub, children }: { title: string; sub: string; children?:
   );
 }
 
-/* ---------- Biomass: area chart, this season against last ---------- */
+/* ---------- API calls: area chart, this quarter against last ---------- */
 
-export function GrowthChart({ i }: { i: number }) {
+export function CallsChart({ i }: { i: number }) {
   const [box, w] = useWidth<HTMLDivElement>();
   const inView = useInView(box, { once: true, amount: 0.3 });
   const still = useReducedMotion();
   const [hover, setHover] = useState<number | null>(null);
   const h = 190;
-  const all = [...GROWTH.now, ...GROWTH.last];
+  const all = [...THROUGHPUT.now, ...THROUGHPUT.last];
   const domain: [number, number] = [Math.min(...all) - 2, Math.max(...all) + 1];
-  const now = linePath(GROWTH.now, { w, h }, 14, domain);
-  const last = linePath(GROWTH.last, { w, h }, 14, domain);
-  const at = hover ?? GROWTH.now.length - 1;
+  const now = linePath(THROUGHPUT.now, { w, h }, 14, domain);
+  const last = linePath(THROUGHPUT.last, { w, h }, 14, domain);
+  const at = hover ?? THROUGHPUT.now.length - 1;
   const p = now.points[at];
   const q = last.points[at];
-  const gain = GROWTH.now[GROWTH.now.length - 1] - GROWTH.now[0];
+  const gain = THROUGHPUT.now[THROUGHPUT.now.length - 1] - THROUGHPUT.now[0];
 
   function pick(clientX: number) {
     const r = box.current?.getBoundingClientRect();
     if (!r || !w) return;
-    const k = Math.round(((clientX - r.left) / r.width) * (GROWTH.now.length - 1));
-    setHover(Math.min(GROWTH.now.length - 1, Math.max(0, k)));
+    const k = Math.round(((clientX - r.left) / r.width) * (THROUGHPUT.now.length - 1));
+    setHover(Math.min(THROUGHPUT.now.length - 1, Math.max(0, k)));
   }
 
   return (
-    <Reveal i={i} label="Biomass" className="tw-c-growth">
-      <Head title="Biomass on the lines" sub={`Tonnes, last 12 weeks · up ${gain.toFixed(1)} t`}>
+    <Reveal i={i} label="API calls" className="sg-c-calls">
+      <Head title="API calls" sub={`Millions a day, last 12 weeks · up ${gain.toFixed(1)}M`}>
         <div className="flex items-center gap-3 text-[12px] text-muted-foreground">
-          <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-primary" />This season</span>
-          <span className="flex items-center gap-1.5"><i className="h-0 w-4 border-t border-dashed border-current" />Last season</span>
+          <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-primary" />This quarter</span>
+          <span className="flex items-center gap-1.5"><i className="h-0 w-4 border-t border-dashed border-current" />Last quarter</span>
         </div>
       </Head>
       <div
@@ -97,12 +98,12 @@ export function GrowthChart({ i }: { i: number }) {
         onPointerDown={e => pick(e.clientX)}
         onPointerLeave={() => setHover(null)}
         role="img"
-        aria-label={`Biomass rose from ${GROWTH.now[0]} to ${GROWTH.now[GROWTH.now.length - 1]} tonnes over 12 weeks; last season ended at ${GROWTH.last[GROWTH.last.length - 1]}.`}
+        aria-label={`Calls rose from ${THROUGHPUT.now[0]} to ${THROUGHPUT.now[THROUGHPUT.now.length - 1]} million a day over 12 weeks; last quarter ended at ${THROUGHPUT.last[THROUGHPUT.last.length - 1]} million.`}
       >
         {w > 0 && (
           <svg width={w} height={h} className="absolute inset-0 overflow-visible" aria-hidden="true">
             <defs>
-              <linearGradient id="tw-area" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="sg-area" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="var(--primary)" stopOpacity="0.35" />
                 <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
               </linearGradient>
@@ -111,7 +112,7 @@ export function GrowthChart({ i }: { i: number }) {
               <line key={t} x1="0" x2={w} y1={h * t} y2={h * t} stroke="rgb(255 255 255 / 0.06)" />
             ))}
             <m.path
-              d={now.area} fill="url(#tw-area)"
+              d={now.area} fill="url(#sg-area)"
               initial={still ? false : { opacity: 0 }} animate={inView ? { opacity: 1 } : undefined}
               transition={{ duration: 1, delay: 0.9 }}
             />
@@ -130,40 +131,40 @@ export function GrowthChart({ i }: { i: number }) {
                 <line x1={p.x} x2={p.x} y1={0} y2={h} stroke="rgb(255 255 255 / 0.18)" strokeDasharray="2 4" />
                 <circle cx={q.x} cy={q.y} r="3.5" fill="var(--background)" stroke="var(--muted-foreground)" strokeWidth="1.5" />
                 <circle cx={p.x} cy={p.y} r="5" fill="var(--primary)" stroke="var(--background)" strokeWidth="2" />
-                {hover === null && <circle cx={p.x} cy={p.y} r="5" className="tw-ping-svg" fill="none" stroke="var(--primary)" strokeWidth="2" />}
+                {hover === null && <circle cx={p.x} cy={p.y} r="5" className="sg-ping-svg" fill="none" stroke="var(--primary)" strokeWidth="2" />}
               </m.g>
             )}
           </svg>
         )}
         {p && (
           <m.div
-            className="tw-tip"
+            className="sg-tip"
             style={{ left: Math.min(Math.max(p.x, 70), w - 70), top: Math.max(p.y - 46, -6) }}
             initial={still ? false : { opacity: 0, y: 6 }} animate={inView ? { opacity: 1, y: 0 } : undefined}
             transition={{ delay: 1.6 }}
           >
-            <b>{GROWTH.weeks[at]}</b> · {GROWTH.now[at].toFixed(1)} t
-            <span className="text-[var(--tw-teal)]"> +{(GROWTH.now[at] - GROWTH.last[at]).toFixed(1)}</span>
+            <b>{THROUGHPUT.weeks[at]}</b> · {THROUGHPUT.now[at].toFixed(1)}M
+            <span className="text-[var(--sg-cyan)]"> +{(THROUGHPUT.now[at] - THROUGHPUT.last[at]).toFixed(1)}</span>
           </m.div>
         )}
       </div>
       <div className="mt-2 flex justify-between text-[12px] text-muted-foreground" aria-hidden="true">
-        {GROWTH.weeks.filter((_, k) => k % 3 === 0 || k === GROWTH.weeks.length - 1).map(wk => <span key={wk}>{wk}</span>)}
+        {THROUGHPUT.weeks.filter((_, k) => k % 3 === 0 || k === THROUGHPUT.weeks.length - 1).map(wk => <span key={wk}>{wk}</span>)}
       </div>
     </Reveal>
   );
 }
 
-/* ---------- Water quality: radar ---------- */
+/* ---------- API health: radar ---------- */
 
-export function WaterRadar({ i }: { i: number }) {
+export function HealthRadar({ i }: { i: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const still = useReducedMotion();
   const t = useMotionValue(still ? 1 : 0);
   const c = { x: 120, y: 112 };
   const r = 74;
-  const pts = useTransform(t, v => radarPoints(WATER.map(w => w.value * v), r, c).map(p => `${p.x},${p.y}`).join(" "));
+  const pts = useTransform(t, v => radarPoints(HEALTH.map(w => w.value * v), r, c).map(p => `${p.x},${p.y}`).join(" "));
   const [on, setOn] = useState<number | null>(null);
 
   useEffect(() => {
@@ -172,22 +173,22 @@ export function WaterRadar({ i }: { i: number }) {
     return () => ctl.stop();
   }, [inView, still, t]);
 
-  const ring = (s: number) => radarPoints(WATER.map(() => s), r, c).map(p => `${p.x},${p.y}`).join(" ");
-  const corners = radarPoints(WATER.map(w => w.value), r, c);
-  const tips = radarPoints(WATER.map(() => 1.28), r, c);
-  const score = Math.round((WATER.reduce((a, w) => a + w.value, 0) / WATER.length) * 100);
+  const ring = (s: number) => radarPoints(HEALTH.map(() => s), r, c).map(p => `${p.x},${p.y}`).join(" ");
+  const corners = radarPoints(HEALTH.map(w => w.value), r, c);
+  const tips = radarPoints(HEALTH.map(() => 1.28), r, c);
+  const score = Math.round((HEALTH.reduce((a, w) => a + w.value, 0) / HEALTH.length) * 100);
 
   return (
-    <Reveal i={i} label="Water quality" className="tw-c-radar">
-      <Head title="Water quality" sub="Probe B against the kelp's ideal band">
-        <Badge variant="soft" size="sm"><Droplets className="size-3" /> <NumberTicker value={score} suffix="% fit" /></Badge>
+    <Reveal i={i} label="API health" className="sg-c-radar">
+      <Head title="API health" sub="Six signals against their targets">
+        <Badge variant="soft" size="sm"><ShieldCheck className="size-3" /> <NumberTicker value={score} suffix="% on target" /></Badge>
       </Head>
       <svg ref={ref} viewBox="0 0 240 224" className="mx-auto mt-auto w-full max-w-[300px] overflow-visible" role="img"
-        aria-label={WATER.map(w => `${w.axis} ${w.read}`).join(", ")}>
+        aria-label={HEALTH.map(w => `${w.axis} ${w.read}`).join(", ")}>
         {[0.25, 0.5, 0.75, 1].map(s => (
           <polygon key={s} points={ring(s)} fill={s === 1 ? "rgb(255 255 255 / 0.02)" : "none"} stroke="rgb(255 255 255 / 0.09)" />
         ))}
-        {radarPoints(WATER.map(() => 1), r, c).map((p, k) => (
+        {radarPoints(HEALTH.map(() => 1), r, c).map((p, k) => (
           <line key={k} x1={c.x} y1={c.y} x2={p.x} y2={p.y} stroke="rgb(255 255 255 / 0.07)" />
         ))}
         <m.polygon points={pts} fill="color-mix(in srgb, var(--primary) 24%, transparent)" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" />
@@ -199,8 +200,8 @@ export function WaterRadar({ i }: { i: number }) {
         ))}
         {tips.map((p, k) => (
           <g key={k} onPointerEnter={() => setOn(k)} onPointerLeave={() => setOn(null)} className="cursor-default">
-            <text x={p.x} y={p.y - 2} textAnchor="middle" fontSize="11" fill={on === k ? "var(--foreground)" : "var(--muted-foreground)"}>{WATER[k].axis}</text>
-            <text x={p.x} y={p.y + 11} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="var(--foreground)">{WATER[k].read}</text>
+            <text x={p.x} y={p.y - 2} textAnchor="middle" fontSize="11" fill={on === k ? "var(--foreground)" : "var(--muted-foreground)"}>{HEALTH[k].axis}</text>
+            <text x={p.x} y={p.y + 11} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="var(--foreground)">{HEALTH[k].read}</text>
           </g>
         ))}
       </svg>
@@ -208,11 +209,11 @@ export function WaterRadar({ i }: { i: number }) {
   );
 }
 
-/* ---------- Growth by block and day: heatmap ---------- */
+/* ---------- Calls by service and day: heatmap ---------- */
 
 const SHADES = [10, 26, 46, 70, 96];
 
-export function GrowthHeat({ i }: { i: number }) {
+export function TrafficHeat({ i }: { i: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   const still = useReducedMotion();
@@ -220,21 +221,21 @@ export function GrowthHeat({ i }: { i: number }) {
   const min = Math.min(...flat);
   const max = Math.max(...flat);
   return (
-    <Reveal i={i} label="Daily growth" className="tw-c-heat">
-      <Head title="Daily growth" sub="% a day, by line block this week" />
-      <div ref={ref} className="tw-heat mt-auto" role="table" aria-label="Daily growth by block and day">
+    <Reveal i={i} label="Calls by service" className="sg-c-heat">
+      <Head title="Calls by day" sub="Millions a day per service, this week" />
+      <div ref={ref} className="sg-heat mt-auto" role="table" aria-label="Calls a day by service">
         <div role="row" className="contents">
-          <span role="columnheader" aria-label="Block" />
-          {HEAT.days.map(d => <span key={d} role="columnheader" aria-label={d} className="tw-heat-h">{d.slice(0, 2)}</span>)}
+          <span role="columnheader" aria-label="Service" />
+          {HEAT.days.map(d => <span key={d} role="columnheader" aria-label={d} className="sg-heat-h">{d.slice(0, 2)}</span>)}
         </div>
         {HEAT.rows.map((row, ri) => (
           <div key={row} role="row" className="contents">
-            <span role="rowheader" className="tw-heat-r">{row.replace("Block ", "")}</span>
+            <span role="rowheader" className="sg-heat-r">{row}</span>
             {HEAT.values[ri].map((v, ci) => (
               <m.span
-                key={ci} role="cell" title={`${row}, ${HEAT.days[ci]}: ${v}%`} aria-label={`${HEAT.days[ci]} ${v}%`}
-                className="tw-heat-c"
-                style={{ background: `color-mix(in srgb, var(--tw-teal) ${SHADES[heatLevel(v, min, max)]}%, rgb(255 255 255 / 0.03))` }}
+                key={ci} role="cell" title={`${row}, ${HEAT.days[ci]}: ${v}M calls`} aria-label={`${HEAT.days[ci]} ${v} million`}
+                className="sg-heat-c"
+                style={{ background: `color-mix(in srgb, var(--sg-cyan) ${SHADES[heatLevel(v, min, max)]}%, rgb(255 255 255 / 0.03))` }}
                 initial={still ? false : { opacity: 0, scale: 0.4 }}
                 animate={inView ? { opacity: 1, scale: 1 } : undefined}
                 transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 + (ri + ci) * 0.045 }}
@@ -244,38 +245,38 @@ export function GrowthHeat({ i }: { i: number }) {
         ))}
       </div>
       <div className="mt-3 flex items-center justify-end gap-1.5 text-[12px] text-muted-foreground" aria-hidden="true">
-        Slower
-        {SHADES.map(s => <i key={s} className="size-2.5 rounded-[3px]" style={{ background: `color-mix(in srgb, var(--tw-teal) ${s}%, rgb(255 255 255 / 0.03))` }} />)}
-        Faster
+        Quieter
+        {SHADES.map(s => <i key={s} className="size-2.5 rounded-[3px]" style={{ background: `color-mix(in srgb, var(--sg-cyan) ${s}%, rgb(255 255 255 / 0.03))` }} />)}
+        Busier
       </div>
     </Reveal>
   );
 }
 
-/* ---------- Yield by line: ranked bars ---------- */
+/* ---------- Busiest endpoints: ranked bars ---------- */
 
-export function YieldRank({ i }: { i: number }) {
+export function EndpointRank({ i }: { i: number }) {
   const ref = useRef<HTMLOListElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const still = useReducedMotion();
-  const rows = rankBy(YIELD, y => y.kg);
+  const rows = rankBy(ENDPOINTS, e => e.kcpm);
   return (
-    <Reveal i={i} label="Top lines" className="tw-c-rank">
-      <Head title="Top lines" sub="Yield so far, kg a metre" />
+    <Reveal i={i} label="Busiest endpoints" className="sg-c-rank">
+      <Head title="Busiest endpoints" sub="Thousand calls a minute" />
       <ol ref={ref} className="mt-auto grid gap-3">
         {rows.map(({ item, width }, k) => (
-          <li key={item.line} className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
-            <span className="text-muted-foreground">{item.line}</span>
+          <li key={item.path} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
+            <span className="truncate font-mono text-[12px] text-muted-foreground" title={item.path}>{item.path}</span>
             <span className="h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
               <m.span
-                className={cn("block h-full rounded-full", k === 0 ? "bg-gradient" : "bg-[color-mix(in_srgb,var(--tw-teal)_55%,transparent)]")}
+                className={cn("block h-full rounded-full", k === 0 ? "bg-gradient" : "bg-[color-mix(in_srgb,var(--sg-cyan)_55%,transparent)]")}
                 initial={still ? false : { width: "0%" }}
                 animate={inView ? { width: `${width}%` } : undefined}
                 style={still ? { width: `${width}%` } : undefined}
                 transition={{ type: "spring", stiffness: 90, damping: 18, delay: 0.25 + k * 0.1 }}
               />
             </span>
-            <span className="text-right font-medium">{inView ? <NumberTicker value={item.kg} decimals={1} /> : item.kg.toFixed(1)}</span>
+            <span className="text-right font-medium">{inView ? <NumberTicker value={item.kcpm} decimals={1} /> : item.kcpm.toFixed(1)}</span>
           </li>
         ))}
       </ol>
@@ -283,90 +284,90 @@ export function YieldRank({ i }: { i: number }) {
   );
 }
 
-/* ---------- Tide today: wave with a moving now marker ---------- */
+/* ---------- Traffic today: a curve with a moving now marker ---------- */
 
-export function TideToday({ i }: { i: number }) {
+export function TrafficToday({ i }: { i: number }) {
   const [box, w] = useWidth<HTMLDivElement>();
   const inView = useInView(box, { once: true, amount: 0.4 });
   const still = useReducedMotion();
   const h = 96;
-  const curve = linePath(TIDE.heights, { w, h }, 10);
-  const t = useMotionValue(still ? TIDE.nowAt : 0);
+  const curve = linePath(TRAFFIC.kcpm, { w, h }, 10);
+  const t = useMotionValue(still ? TRAFFIC.nowAt : 0);
   const cx = useTransform(t, v => pointAt(curve.points, v).x);
   const cy = useTransform(t, v => pointAt(curve.points, v).y);
   const clip = useTransform(t, v => v * w);
-  const end = pointAt(curve.points, TIDE.nowAt);
-  const metres = (() => {
-    const k = TIDE.nowAt * (TIDE.heights.length - 1);
+  const end = pointAt(curve.points, TRAFFIC.nowAt);
+  const rate = (() => {
+    const k = TRAFFIC.nowAt * (TRAFFIC.kcpm.length - 1);
     const a = Math.floor(k);
-    const b = Math.min(a + 1, TIDE.heights.length - 1);
-    return TIDE.heights[a] + (TIDE.heights[b] - TIDE.heights[a]) * (k - a);
+    const b = Math.min(a + 1, TRAFFIC.kcpm.length - 1);
+    return TRAFFIC.kcpm[a] + (TRAFFIC.kcpm[b] - TRAFFIC.kcpm[a]) * (k - a);
   })();
 
   useEffect(() => {
     if (!inView || still || !w) return;
-    const ctl = animate(t, TIDE.nowAt, { duration: 1.8, ease: EASE, delay: 0.3 });
+    const ctl = animate(t, TRAFFIC.nowAt, { duration: 1.8, ease: EASE, delay: 0.3 });
     return () => ctl.stop();
   }, [inView, still, t, w]);
 
   return (
-    <Reveal i={i} label="Tide today" className="tw-c-tide">
-      <Head title="Tide today" sub={`${metres.toFixed(1)} m now, rising`}>
-        <Badge variant="outline" size="sm"><Waves className="size-3" /> {TIDE.next}</Badge>
+    <Reveal i={i} label="Traffic today" className="sg-c-traffic">
+      <Head title="Traffic today" sub={`${rate.toFixed(1)}k calls a minute now, rising`}>
+        <Badge variant="outline" size="sm"><Zap className="size-3" /> {TRAFFIC.next}</Badge>
       </Head>
-      <div ref={box} className="relative mt-auto h-[96px]" role="img" aria-label={`Tide at ${metres.toFixed(1)} metres and rising; ${TIDE.next}.`}>
+      <div ref={box} className="relative mt-auto h-[96px]" role="img" aria-label={`${rate.toFixed(1)} thousand calls a minute and rising; ${TRAFFIC.next}.`}>
         {w > 0 && (
           <svg width={w} height={h} className="absolute inset-0 overflow-visible" aria-hidden="true">
             <defs>
-              <linearGradient id="tw-tide" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--tw-sea)" stopOpacity="0.45" />
-                <stop offset="1" stopColor="var(--tw-sea)" stopOpacity="0" />
+              <linearGradient id="sg-traffic" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="var(--sg-blue)" stopOpacity="0.45" />
+                <stop offset="1" stopColor="var(--sg-blue)" stopOpacity="0" />
               </linearGradient>
-              <clipPath id="tw-tide-past"><m.rect x="0" y="-10" height={h + 20} width={clip} /></clipPath>
+              <clipPath id="sg-traffic-past"><m.rect x="0" y="-10" height={h + 20} width={clip} /></clipPath>
             </defs>
             <path d={curve.line} fill="none" stroke="rgb(255 255 255 / 0.16)" strokeWidth="2" strokeDasharray="3 5" />
-            <g clipPath="url(#tw-tide-past)">
-              <path d={curve.area} fill="url(#tw-tide)" />
-              <path d={curve.line} fill="none" stroke="var(--tw-sea)" strokeWidth="2.5" strokeLinecap="round" />
+            <g clipPath="url(#sg-traffic-past)">
+              <path d={curve.area} fill="url(#sg-traffic)" />
+              <path d={curve.line} fill="none" stroke="var(--sg-blue)" strokeWidth="2.5" strokeLinecap="round" />
             </g>
             <m.line x1={cx} x2={cx} y1={0} y2={h} stroke="rgb(255 255 255 / 0.2)" />
-            <m.circle cx={cx} cy={cy} r="5.5" fill="var(--tw-sea)" stroke="var(--background)" strokeWidth="2" />
+            <m.circle cx={cx} cy={cy} r="5.5" fill="var(--sg-blue)" stroke="var(--background)" strokeWidth="2" />
           </svg>
         )}
         {w > 0 && (
           <m.div
-            className="tw-tip" style={{ left: Math.min(Math.max(end.x, 44), w - 44), top: end.y - 40 }}
+            className="sg-tip" style={{ left: Math.min(Math.max(end.x, 44), w - 44), top: end.y - 40 }}
             initial={still ? false : { opacity: 0, y: 6 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ delay: 2 }}
           >
-            Now · {metres.toFixed(1)} m
+            Now · {rate.toFixed(1)}k/min
           </m.div>
         )}
       </div>
       <div className="mt-2 flex justify-between text-[12px] text-muted-foreground" aria-hidden="true">
-        {TIDE.labels.map(l => <span key={l}>{l}:00</span>)}
+        {TRAFFIC.labels.map(l => <span key={l}>{l}:00</span>)}
       </div>
     </Reveal>
   );
 }
 
-/* ---------- Species mix: concentric rings ---------- */
+/* ---------- Calls by service: concentric rings ---------- */
 
 export function MixRings({ i }: { i: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const still = useReducedMotion();
-  const radii = [44, 34, 24];
+  const radii = [45, 36, 27, 18];
   return (
-    <Reveal i={i} label="Species mix" className="tw-c-mix">
-      <Head title="Species mix" sub="Landed this season, by weight" />
+    <Reveal i={i} label="Call share" className="sg-c-mix">
+      <Head title="Call share" sub={`This month's ${MIX.total}${MIX.unit.split(" ")[0]} calls by service`} />
       <div className="mt-auto flex items-center gap-5">
         <div className="relative size-[140px] shrink-0">
           <svg ref={ref} viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
             {MIX.items.map((it, k) => (
               <g key={it.name}>
-                <circle cx="50" cy="50" r={radii[k]} fill="none" stroke="rgb(255 255 255 / 0.06)" strokeWidth="7" />
+                <circle cx="50" cy="50" r={radii[k]} fill="none" stroke="rgb(255 255 255 / 0.06)" strokeWidth="6.5" />
                 <m.circle
-                  cx="50" cy="50" r={radii[k]} fill="none" stroke={it.color} strokeWidth="7" strokeLinecap="round"
+                  cx="50" cy="50" r={radii[k]} fill="none" stroke={it.color} strokeWidth="6.5" strokeLinecap="round"
                   initial={still ? false : { pathLength: 0 }}
                   animate={inView ? { pathLength: it.share / 100 } : undefined}
                   style={still ? { pathLength: it.share / 100 } : undefined}
@@ -376,7 +377,7 @@ export function MixRings({ i }: { i: number }) {
             ))}
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center leading-tight">
-            <span className="text-base font-semibold"><NumberTicker value={MIX.total} decimals={1} />t</span>
+            <span className="text-base font-semibold"><NumberTicker value={MIX.total} decimals={1} />B</span>
           </div>
         </div>
         <ul className="grid gap-2.5">
@@ -395,7 +396,7 @@ export function MixRings({ i }: { i: number }) {
   );
 }
 
-/* ---------- Harvest plan: bars with a hover pill ---------- */
+/* ---------- Customers onboarded: bars with a hover pill ---------- */
 
 export function PlanBars({ i }: { i: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -404,40 +405,40 @@ export function PlanBars({ i }: { i: number }) {
   const [span, setSpan] = useState("12");
   const [on, setOn] = useState<number>(PLAN.now);
   const n = Number(span);
-  const tonnes = PLAN.tonnes.slice(0, n);
-  const heights = barHeights(tonnes, 4);
-  const peak = Math.max(...tonnes);
+  const values = PLAN.values.slice(0, n);
+  const heights = barHeights(values, 4);
+  const peak = Math.max(...values);
   const pick = Math.min(on, n - 1);
 
   return (
-    <Reveal i={i} label="Harvest plan" className="tw-c-plan">
-      <Head title="Harvest plan" sub={`Tonnes a month, peak ${peak.toFixed(1)} t`}>
+    <Reveal i={i} label="Customers onboarded" className="sg-c-plan">
+      <Head title="Customers onboarded" sub={`Thousands a month, peak ${peak.toFixed(1)}k`}>
         <div className="flex items-center gap-2">
           <SegmentedControl
             variant="glass" size="sm" value={span} onValueChange={setSpan} aria-label="How far ahead"
             options={[{ value: "6", label: "6 mo" }, { value: "12", label: "12 mo" }]}
           />
-          <Button variant="glass" size="icon-sm" aria-label="Compare with last season"><ArrowLeftRight className="size-4" /></Button>
+          <Button variant="glass" size="icon-sm" aria-label="Compare with last year"><ArrowLeftRight className="size-4" /></Button>
         </div>
       </Head>
-      <div ref={ref} className="tw-bars mt-auto" role="group" aria-label="Planned harvest by month" onPointerLeave={() => setOn(PLAN.now)}>
-        {tonnes.map((v, k) => (
+      <div ref={ref} className="sg-bars mt-auto" role="group" aria-label="Customers onboarded by month" onPointerLeave={() => setOn(PLAN.now)}>
+        {values.map((v, k) => (
           <button
-            key={PLAN.months[k]} type="button" className="tw-bar"
+            key={PLAN.months[k]} type="button" className="sg-bar"
             data-on={k === pick ? "" : undefined} data-now={k === PLAN.now ? "" : undefined}
             onPointerEnter={() => setOn(k)} onFocus={() => setOn(k)}
-            aria-label={`${PLAN.months[k]}: ${v} tonnes`}
+            aria-label={`${PLAN.months[k]}: ${v} thousand customers`}
           >
-            <span className="tw-bar-track">
+            <span className="sg-bar-track">
               <AnimatePresence>
                 {k === pick && (
                   <m.b
-                    key="tip" className="tw-tip tw-tip-bar"
+                    key="tip" className="sg-tip sg-tip-bar"
                     style={{ bottom: `calc(${heights[k] * 0.86}% + 8px)` }}
                     initial={{ opacity: 0, y: 6, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4 }}
                     transition={{ duration: 0.18 }}
                   >
-                    {PLAN.months[k]} · {v} t
+                    {PLAN.months[k]} · {v}k
                   </m.b>
                 )}
               </AnimatePresence>
@@ -448,10 +449,45 @@ export function PlanBars({ i }: { i: number }) {
                 transition={{ type: "spring", stiffness: 120, damping: 16, delay: 0.15 + k * 0.05 }}
               />
             </span>
-            <span className="tw-bar-m">{PLAN.months[k]}</span>
+            <span className="sg-bar-m">{PLAN.months[k]}</span>
           </button>
         ))}
       </div>
     </Reveal>
+  );
+}
+
+/* ---------- The four services ---------- */
+
+const ICONS: Record<string, LucideIcon> = { onboarding: BadgeCheck, sellers: Store, esim: Smartphone, porting: Repeat };
+
+export function ServiceCards({ i }: { i: number }) {
+  return (
+    <div className="sg-c-services sg-services" role="group" aria-label="Services">
+      {SERVICES.map((sv, k) => {
+        const Icon = ICONS[sv.id] ?? CreditCard;
+        const slow = sv.status !== "Healthy";
+        return (
+          <Reveal key={sv.id} i={i + k} label={sv.name}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary"><Icon className="size-[18px]" /></span>
+              <Badge
+                variant={slow ? "outline" : "soft"} size="sm"
+                className={slow ? "border-[var(--sg-amber)]/40 text-[var(--sg-amber)]" : undefined}
+              >
+                <span className={cn("sg-dot", slow && "sg-dot-warn")} />{sv.status}
+              </Badge>
+            </div>
+            <div className="mt-3 text-[13px] text-muted-foreground">{sv.name}</div>
+            <div className="sg-big"><NumberTicker value={sv.calls} decimals={1} /><small>M calls</small></div>
+            <Sparkline data={sv.trend} tone="primary" className="mt-2 h-8" />
+            <div className="mt-2 flex justify-between text-[12px] text-muted-foreground">
+              <span>p95 <b className="font-medium text-foreground">{sv.p95} ms</b></span>
+              <span><b className="font-medium text-foreground">{sv.success}%</b> ok</span>
+            </div>
+          </Reveal>
+        );
+      })}
+    </div>
   );
 }
