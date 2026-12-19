@@ -1,5 +1,17 @@
 # Release notes
 
+## 2026-12-19 — Base64 Image: many images, shrinking, SVG as text, more outputs
+
+Base64 Image now covers what the popular online encoders do, and goes past them where it matters for inlining images: making the result small.
+
+- **Many images at once:** pick, drop or paste several images. They show as a strip of thumbnails with the size each will take; choose one to see it, or remove it. The output can be for the chosen image or for all of them together.
+- **Shrink before encoding (optional, off by default):** resize to a longest side (2048 down to 64 px), re-encode as WebP, AVIF, JPEG, PNG or the same format, and pick the quality. The preview, the sizes and the dimensions show the result, and the output says how much smaller the data is. Formats the browser can't write fall back to PNG, transparent areas turn white in JPEG, and animated GIFs keep only their first frame. With it off, files keep their exact bytes as before.
+- **SVGs as URL-encoded text:** SVGs can be written as `data:image/svg+xml,…` with their own text, lightly encoded, instead of Base64. This is usually about a third smaller and works in CSS, HTML and Markdown. It's on by default and can be turned off.
+- **More outputs:** besides Data URL, Base64, CSS, HTML and Markdown, there's now a CSS class named after the file with the image's width and height, HTML with width and height, a React `<img>`, JSON with name, type and size, an exported JavaScript constant, a favicon `<link>` tag, URL-safe Base64 without padding, and Base64 wrapped at 76 characters. HTML and Markdown now take the file name as alt text. For several images, JSON becomes an array, JavaScript one export per image, and names that repeat get a number.
+- **Decode a whole stylesheet or page:** paste CSS or HTML with several data URLs and every image in it is shown, once each, with a download button for each and one for all. Data URLs that aren't images are counted and skipped. A pasted or opened file can be `.css`, `.html`, `.md` or `.json` too.
+- The chosen format, the shrink settings and the SVG choice are remembered in this browser. Shrinking starts off each time the app opens.
+- Tests in `apps/base64-image/convert.test.ts`.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
