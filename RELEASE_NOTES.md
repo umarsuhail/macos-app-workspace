@@ -1,30 +1,14 @@
 # Release notes
 
-## 2026-12-17 — Signalgate
+## 2026-12-19 — Workspace packages
 
-Tidewell is now Signalgate, a dashboard for a telecom API platform. The kelp farm theme is gone, including its map drawing. The app opens at `/apps/signalgate`. It keeps the same native-kit glass look, layout and motion, retuned to electric cyan and violet.
+The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
 
-- Four API services, each with a card showing its status, calls today, a trend line, p95 latency and success rate:
-  - customer onboarding;
-  - seller onboarding;
-  - eSIM activation;
-  - number porting.
-- Platform overview tiles:
-  - API calls today;
-  - endpoints within target, with the slow ones marked;
-  - p95 latency;
-  - a success-rate gauge.
-- The charts:
-  - API calls over 12 weeks against last quarter, which you can scrub;
-  - API health as a radar of six signals;
-  - calls by service and day as a heatmap;
-  - the busiest endpoints, ranked;
-  - today's traffic, with a marker that moves to the current time;
-  - each service's share of this month's calls, as four rings;
-  - customers onboarded a month, as bars with a 6 or 12 month view.
-- A rollout card for Number porting v2. "Roll out to all" fills the last step and counts the progress to 100%, and Undo puts it back.
-- Team messages, where a new message slides in at the top a few seconds after the list comes into view.
-- All data is sample data, kept in `apps/signalgate/model.ts`.
+- `package.json` lists `packages/*` as workspaces. A folder in `packages/` with its own `package.json` is installed by the usual `npm install` and can be imported by its package name from the shell and the apps.
+- npm stays the package manager, and `package-lock.json` keeps its format. The only change in it is the workspaces line.
+- `npm test` also runs tests in `packages/` and `scripts/`, so tests that ship with a package run with the rest.
+- A new test checks the workspace setup: the workspaces in `package.json` and the lockfile, the test command, and that no other package manager's lockfile sneaks in.
+- The README's project layout lists `packages/`.
 
 ## 2026-12-17 — Tidewell
 

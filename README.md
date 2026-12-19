@@ -80,6 +80,7 @@ Manage it with `npx pm2 logs macos-workspace`, `npx pm2 stop macos-workspace` an
 
 - `app/`: the desktop shell (`page.tsx`), standalone app pages (`apps/[id]`) and API route handlers (`api/`)
 - `apps/`: the apps
+- `packages/`: shared code as npm workspace packages (`packages/<name>`), installed with the root and tested by `npm test`
 - `lib/`: app registry, and server helpers under `lib/server/` (data folder, file storage, route plumbing)
 - `db/`, `drizzle/`: schema, connection and migrations
 - `scripts/`: app registry generator, packaging and deploy
