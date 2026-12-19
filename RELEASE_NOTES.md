@@ -1,5 +1,16 @@
 # Release notes
 
+## 2026-12-19 — Dotmotion: undo and redo, shortcuts, saved scenes and files, PNG and sprite sheets
+
+Dotmotion already had more layer types, simulations and export formats than most motion tools. This adds the editing basics that tools like Jitter, Rive and LottieFiles have, and a game-ready export.
+
+- **Undo and redo:** every change to the scene can be undone, with buttons in the header and Ctrl+Z / ⌘Z, Ctrl+Shift+Z / ⌘⇧Z or Ctrl+Y. Quick changes to the same setting, such as dragging a slider, are one step. Up to 100 steps are kept for the session. After undo or redo the same layer stays selected when it still exists. Opening a template, a saved scene, a file or a shared link can be undone too.
+- **Keyboard shortcuts** while the Dotmotion window has focus: Delete removes the layer, Ctrl+D / ⌘D duplicates it, the arrow keys move it by 1 px (10 px with Shift), [ and ] move it down or up the stack, H hides or shows it, comma and full stop step one frame back or forward, Home goes to the start, and ? shows the list. Text fields, sliders and menus keep their own keys, including their own undo.
+- **My scenes:** a new section on the left saves the current scene in this browser, with a thumbnail and the time it was saved. Save (also Ctrl+S / ⌘S) updates the scene that's open; Save as new adds another. Click a saved scene to open it; deleting one asks once. If browser storage is full, it says so and suggests saving a file.
+- **Scene files:** save the scene as a `.dotmotion.json` file and open one again. Opening checks the file and says why when it can't be opened, such as a file from a newer version or with a layer type this version doesn't know. A bare scene, as a share link holds, opens too.
+- **PNG export:** a new PNG format in Export renders the frame under the playhead at ½× to 3×, or every frame of the loop as a sprite sheet (rows up to 4096 px wide) with a JSON atlas in the format Phaser, PixiJS and TexturePacker read, including frame timings and one named animation. Transparent scenes stay transparent.
+- Tests in `apps/dotmotion/lib/project.test.ts` and `apps/dotmotion/lib/store.test.ts`.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.

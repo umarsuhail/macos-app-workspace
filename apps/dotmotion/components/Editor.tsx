@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { clock } from "../lib/clock";
 import { decodeScene, encodeScene, useStore } from "../lib/store";
 import { OPEN_SCENE_EVENT, takeSentScene } from "../lib/link";
-import { cx, Icons, Section } from "./controls";
+import { cx, IconButton, Icons, Section } from "./controls";
 import { ExportDialog } from "./ExportDialog";
+import { Library } from "./Library";
 import { LayerSettings, SceneSettings } from "./Inspector";
 import { AddLayer, Effects, Layers, Templates } from "./Sidebar";
 import { Stage, Timeline } from "./Stage";
@@ -32,6 +33,12 @@ export function Editor() {
   const setPhase = useStore((s) => s.setPhase);
   const [tab, setTab] = useState<"layer" | "canvas">("layer");
   const [copied, setCopied] = useState(false);
+  const undo = useStore((s) => s.undo);
+  const redo = useStore((s) => s.redo);
+  const canUndo = useStore((s) => s.history.past.length > 0);
+  const canRedo = useStore((s) => s.history.future.length > 0);
+  const [saveRequest, setSaveRequest] = useState(0);
+  const [helpOpen, setHelpOpen] = useState(false);
   const layer = scene.layers.find((l) => l.id === selectedId) ?? null;
   const [layersPosition, setLayersPosition] = useState<{ x: number; y: number } | null>(null);
   const layersPanelRef = useRef<HTMLElement>(null);
@@ -50,13 +57,51 @@ export function Editor() {
     return () => window.removeEventListener(OPEN_SCENE_EVENT, onSent);
   }, [setScene]);
 
-  // Space plays / pauses — only while this window has focus, so other apps keep their keys
+  // Keyboard shortcuts work only while this window has focus, so other apps keep their keys.
+  // Fields keep their own keys, including their own undo.
   const onKeyDown = (e: React.KeyboardEvent) => {
     const t = e.target as HTMLElement;
-    if (e.code !== "Space" || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable || t.closest("dialog")) return;
-    e.preventDefault();
-    if (playing) setPhase(clock.phase);
-    setPlaying(!playing);
+    if (e.defaultPrevented || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable || t.closest("dialog")) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key.toLowerCase();
+    const state = useStore.getState();
+    const selected = state.scene.layers.find((l) => l.id === state.selectedId);
+    const handled = () => e.preventDefault();
+    if (mod && key === "z") { handled(); if (e.shiftKey) redo(); else undo(); return; }
+    if (mod && key === "y") { handled(); redo(); return; }
+    if (mod && key === "s") { handled(); setSaveRequest((n) => n + 1); return; }
+    if (mod && key === "d" && selected) { handled(); state.duplicateLayer(selected.id); return; }
+    if (mod || e.altKey) return;
+    if (e.code === "Space") {
+      if (t.tagName === "BUTTON") return;
+      handled();
+      if (playing) setPhase(clock.phase);
+      setPlaying(!playing);
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+      handled(); state.removeLayer(selected.id);
+    } else if (e.key.startsWith("Arrow") && selected && !["radio", "tab", "slider", "option", "menuitem"].includes(t.getAttribute("role") ?? "")) {
+      const step = e.shiftKey ? 10 : 1;
+      const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+      const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+      handled(); state.patchLayer(selected.id, { x: selected.x + dx, y: selected.y + dy });
+    } else if ((e.key === "]" || e.key === "[") && selected) {
+      handled(); state.moveLayer(selected.id, e.key === "]" ? 1 : -1);
+    } else if (key === "h" && selected) {
+      handled(); state.patchLayer(selected.id, { visible: !selected.visible });
+    } else if (e.key === "," || e.key === ".") {
+      // One frame back or forward, at the scene's frame rate
+      handled();
+      const frame = 1 / Math.max(1, Math.round(state.scene.duration * state.scene.fps));
+      const from = playing ? clock.phase : state.phase;
+      setPlaying(false);
+      setPhase((((from + (e.key === "." ? frame : -frame)) % 1) + 1) % 1);
+    } else if (e.key === "Home") {
+      handled(); setPlaying(false); setPhase(0);
+    } else if (e.key === "?") {
+      handled(); setHelpOpen((open) => !open);
+    } else if (e.key === "Escape" && helpOpen) {
+      handled(); setHelpOpen(false);
+    }
   };
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -108,6 +153,11 @@ export function Editor() {
         <Logo />
         <span className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-muted @3xl:inline">Dot-matrix animation builder</span>
         <div className="ml-auto flex items-center gap-2">
+          <span className="flex items-center">
+            <IconButton label="Undo (Ctrl+Z / ⌘Z)" onClick={undo} disabled={!canUndo}><Icons.Undo /></IconButton>
+            <IconButton label="Redo (Ctrl+Shift+Z / ⌘⇧Z)" onClick={redo} disabled={!canRedo}><Icons.Redo /></IconButton>
+            <IconButton label="Keyboard shortcuts (?)" onClick={() => setHelpOpen((open) => !open)} active={helpOpen}><Icons.Keyboard /></IconButton>
+          </span>
           <button
             type="button"
             onClick={async () => {
@@ -138,6 +188,9 @@ export function Editor() {
       <div className="grid min-h-0 grid-cols-1 overflow-y-auto @5xl:grid-cols-[300px_minmax(0,1fr)_320px] @5xl:overflow-hidden">
         {/* Left: effects + templates */}
         <aside aria-label="Effects and templates" className="order-2 min-h-0 overflow-y-auto overflow-x-hidden border-line @5xl:order-1 @5xl:border-r">
+          <Section title="My scenes">
+            <Library saveRequest={saveRequest} />
+          </Section>
           <Section title="Effects">
             <Effects />
           </Section>
@@ -226,7 +279,42 @@ export function Editor() {
           <AddLayer />
         </div>
       </section>
+      {helpOpen ? <Shortcuts onClose={() => setHelpOpen(false)} /> : null}
       <ExportDialog />
     </div>
+  );
+}
+
+const SHORTCUTS: [string, string][] = [
+  ["Space", "Play or pause"],
+  [", / .", "One frame back or forward"],
+  ["Home", "Go to the start"],
+  ["Ctrl+Z / ⌘Z", "Undo"],
+  ["Ctrl+Shift+Z / ⌘⇧Z", "Redo"],
+  ["Ctrl+S / ⌘S", "Save to My scenes"],
+  ["Ctrl+D / ⌘D", "Duplicate the layer"],
+  ["Delete", "Delete the layer"],
+  ["Arrow keys", "Move the layer 1 px, 10 px with Shift"],
+  ["[ / ]", "Move the layer down or up"],
+  ["H", "Hide or show the layer"],
+  ["?", "Show or hide this list"],
+];
+
+function Shortcuts({ onClose }: { onClose: () => void }) {
+  return (
+    <section aria-label="Keyboard shortcuts" className="absolute right-4 top-16 z-40 w-[300px] rounded-2xl border border-line bg-panel p-4 shadow-2xl">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="font-dot text-[15px] font-bold uppercase tracking-wide text-fg">Shortcuts</h3>
+        <IconButton label="Close" onClick={onClose}><Icons.X /></IconButton>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
+        {SHORTCUTS.map(([keys, what]) => (
+          <div key={keys} className="contents">
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-fg">{keys}</dt>
+            <dd className="text-muted">{what}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

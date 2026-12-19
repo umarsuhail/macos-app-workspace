@@ -1,5 +1,6 @@
 /** GIF and video export — rendered frame by frame from the live engine in the browser. */
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
+import { atlasJson, spriteLayout } from "../project";
 import { drawScene } from "../render";
 import type { Scene } from "../types";
 
@@ -42,6 +43,37 @@ export async function exportGif(scene: Scene, opts: { scale: number; fps: number
   }
   gif.finish();
   return new Blob([gif.bytes() as BlobPart], { type: "image/gif" });
+}
+
+const toPng = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("This browser couldn't make a PNG."))), "image/png"));
+
+/** One frame as a PNG, keeping the scene's transparency. */
+export async function exportPng(scene: Scene, opts: { scale: number; phase: number }) {
+  const { c, ctx } = makeCanvas(scene, opts.scale);
+  drawScene(ctx, scene, opts.phase, opts.scale);
+  return toPng(c);
+}
+
+/** Every frame of the loop in one PNG, with a JSON atlas for game engines. */
+export async function exportSpriteSheet(scene: Scene, opts: { scale: number; fps: number; maxWidth: number; image: string }, onProgress?: Progress) {
+  const frame = makeCanvas(scene, opts.scale);
+  const frames = Math.max(1, Math.round(scene.duration * opts.fps));
+  const layout = spriteLayout(frames, frame.c.width, frame.c.height, opts.maxWidth);
+  const sheet = document.createElement("canvas");
+  sheet.width = layout.width;
+  sheet.height = layout.height;
+  const sheetCtx = sheet.getContext("2d");
+  if (!sheetCtx) throw new Error("Canvas 2D isn't available in this browser.");
+  for (let f = 0; f < frames; f++) {
+    frame.ctx.clearRect(0, 0, frame.c.width, frame.c.height);
+    drawScene(frame.ctx, scene, f / frames, opts.scale);
+    sheetCtx.drawImage(frame.c, (f % layout.cols) * frame.c.width, Math.floor(f / layout.cols) * frame.c.height);
+    onProgress?.(f + 1, frames);
+    if (f % 4 === 0) await nextTick();
+  }
+  const atlas = atlasJson({ name: scene.name, frames, frameWidth: frame.c.width, frameHeight: frame.c.height, cols: layout.cols, fps: opts.fps, image: opts.image });
+  return { blob: await toPng(sheet), atlas, frames, ...layout };
 }
 
 export function videoSupport() {

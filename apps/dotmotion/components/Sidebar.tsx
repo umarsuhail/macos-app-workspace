@@ -7,7 +7,7 @@ import { useStore } from "../lib/store";
 import type { LayerType, Scene } from "../lib/types";
 import { cx, IconButton, Icons, Segmented } from "./controls";
 
-function Thumb({ scene }: { scene: Scene }) {
+export function Thumb({ scene }: { scene: Scene }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;

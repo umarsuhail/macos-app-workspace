@@ -266,4 +266,9 @@ export const Icons = {
   Download: I(<><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10" /></>),
   Link: I(<><path d="M6.5 9.5l3-3M7 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M9 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1" /></>),
   X: I(<path d="M4 4l8 8M12 4l-8 8" />),
+  Undo: I(<><path d="M5.5 3.5L2.5 6.5l3 3" /><path d="M2.5 6.5h7a4 4 0 010 8H7" /></>),
+  Redo: I(<><path d="M10.5 3.5l3 3-3 3" /><path d="M13.5 6.5h-7a4 4 0 000 8H9" /></>),
+  Save: I(<><path d="M3 2.5h8l2.5 2.5v8.5H3z" /><path d="M5.5 2.5v3.5h5V2.5M5 13.5V9.5h6v4" /></>),
+  Open: I(<><path d="M2 4.5V13h11V6.5H8L6.5 4.5z" /><path d="M8 11.5V8M6.5 9.5L8 8l1.5 1.5" /></>),
+  Keyboard: I(<><rect x="1.5" y="4" width="13" height="8" rx="1.5" /><path d="M4 7h1M7 7h1M10 7h1M5 9.5h6" /></>),
 };
