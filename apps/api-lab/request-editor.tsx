@@ -13,6 +13,7 @@ const PANELS: { id: Panel; label: string }[] = [
 
 type EditorProps = {
   tab: Tab;
+  oauth: OAuthStatus;
   prepared: Prepared;
   vars: string[];
   collections: Collection[];
@@ -34,30 +35,46 @@ function PanelBadge({ tab, panel }: { tab: Tab; panel: Panel }) {
 
 function BodyEditor({ tab, vars, tokens, update }: { tab: Tab; vars: string[]; tokens: TokenFinder; update: (change: Partial<Tab>) => void }) {
   const error = useMemo(() => (tab.bodyMode === "json" ? jsonError(tab.bodyText) : ""), [tab.bodyMode, tab.bodyText]);
-  const modes: { id: BodyMode; label: string }[] = [{ id: "none", label: "None" }, { id: "json", label: "JSON" }, { id: "text", label: "Text" }, { id: "form", label: "Form" }, { id: "multipart", label: "Multipart" }];
+  const varsError = useMemo(() => (tab.bodyMode === "graphql" ? jsonError(tab.graphqlVars) : ""), [tab.bodyMode, tab.graphqlVars]);
+  const modes: { id: BodyMode; label: string }[] = [{ id: "none", label: "None" }, { id: "json", label: "JSON" }, { id: "graphql", label: "GraphQL" }, { id: "text", label: "Text" }, { id: "form", label: "Form" }, { id: "multipart", label: "Multipart" }];
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+  // Tab indents in a code field instead of leaving it.
+  const indent = (field: "bodyText" | "graphqlVars") => (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Tab" || event.shiftKey) return;
     event.preventDefault();
-    const element = event.currentTarget, start = element.selectionStart;
-    update({ bodyText: `${tab.bodyText.slice(0, start)}  ${tab.bodyText.slice(element.selectionEnd)}` });
+    const element = event.currentTarget, start = element.selectionStart, current = tab[field];
+    update({ [field]: `${current.slice(0, start)}  ${current.slice(element.selectionEnd)}` });
     requestAnimationFrame(() => element.setSelectionRange(start + 2, start + 2));
-  }
+  };
+  // GraphQL is sent as a POST, so picking it on a GET request switches the method too.
+  const pick = (mode: BodyMode) => update(mode === "graphql" && (tab.method === "GET" || tab.method === "HEAD") ? { bodyMode: mode, method: "POST" } : { bodyMode: mode });
 
   return (
     <div className="lab-body-editor">
       <div className="lab-body-tools">
         <div className="lab-segment" role="group" aria-label="Body type">
-          {modes.map(mode => <button key={mode.id} type="button" className={tab.bodyMode === mode.id ? "active" : ""} aria-pressed={tab.bodyMode === mode.id} onClick={() => update({ bodyMode: mode.id })}>{mode.label}</button>)}
+          {modes.map(mode => <button key={mode.id} type="button" className={tab.bodyMode === mode.id ? "active" : ""} aria-pressed={tab.bodyMode === mode.id} onClick={() => pick(mode.id)}>{mode.label}</button>)}
         </div>
         {tab.bodyMode === "json" && <button type="button" className="lab-link" disabled={!!error || !tab.bodyText.trim()} onClick={() => update({ bodyText: formatJson(tab.bodyText) })}>Format</button>}
+        {tab.bodyMode === "graphql" && <button type="button" className="lab-link" disabled={!!varsError || !tab.graphqlVars.trim()} onClick={() => update({ graphqlVars: formatJson(tab.graphqlVars) })}>Format variables</button>}
         {(tab.method === "GET" || tab.method === "HEAD") && tab.bodyMode !== "none" && <span className="lab-warn">{tab.method} requests can&apos;t carry a body from here, so this won&apos;t be sent.</span>}
       </div>
       {(tab.bodyMode === "json" || tab.bodyMode === "text") && (
         <>
-          <textarea className="lab-code" aria-label="Request body" spellCheck={false} placeholder={tab.bodyMode === "json" ? '{\n  "name": "Ada",\n  "id": {{userId}}\n}' : "Request body"} value={tab.bodyText} onChange={event => update({ bodyText: event.target.value })} onKeyDown={onKeyDown} />
+          <textarea className="lab-code" aria-label="Request body" spellCheck={false} placeholder={tab.bodyMode === "json" ? '{\n  "name": "Ada",\n  "id": {{userId}}\n}' : "Request body"} value={tab.bodyText} onChange={event => update({ bodyText: event.target.value })} onKeyDown={indent("bodyText")} />
           {error && <p className="lab-json-error" role="status">{error}</p>}
         </>
+      )}
+      {tab.bodyMode === "graphql" && (
+        <div className="lab-graphql">
+          <label><span>Query</span>
+            <textarea className="lab-code" aria-label="GraphQL query" spellCheck={false} placeholder={"query User($id: ID!) {\n  user(id: $id) {\n    name\n  }\n}"} value={tab.bodyText} onChange={event => update({ bodyText: event.target.value })} onKeyDown={indent("bodyText")} />
+          </label>
+          <label><span>Variables</span>
+            <textarea className="lab-code" aria-label="GraphQL variables" spellCheck={false} placeholder={'{\n  "id": "{{userId}}"\n}'} value={tab.graphqlVars} onChange={event => update({ graphqlVars: event.target.value })} onKeyDown={indent("graphqlVars")} />
+            {varsError && <p className="lab-json-error" role="status">{varsError}</p>}
+          </label>
+        </div>
       )}
       {(tab.bodyMode === "form" || tab.bodyMode === "multipart") && <KVTable label="Form fields" rows={tab.form} vars={vars} keyPlaceholder="Field" allowFiles={tab.bodyMode === "multipart"} tokens={tokens} onChange={form => update({ form })} />}
       {tab.bodyMode === "none" && <p className="lab-muted lab-panel-note">This request has no body. Pick a type above to add one.</p>}
@@ -65,14 +82,16 @@ function BodyEditor({ tab, vars, tokens, update }: { tab: Tab; vars: string[]; t
   );
 }
 
-function AuthEditor({ tab, vars, tokens, update }: { tab: Tab; vars: string[]; tokens: TokenFinder; update: (change: Partial<Tab>) => void }) {
+export type OAuthStatus = { token?: string; state: string; busy: boolean; refresh: () => void };
+
+function AuthEditor({ tab, vars, tokens, oauth, update }: { tab: Tab; vars: string[]; tokens: TokenFinder; oauth: OAuthStatus; update: (change: Partial<Tab>) => void }) {
   const { auth } = tab;
   const set = (change: Partial<Tab["auth"]>) => update({ auth: { ...auth, ...change } });
   return (
     <div className="lab-form">
       <label><span>Type</span>
         <select value={auth.type} onChange={event => set({ type: event.target.value as AuthType })}>
-          <option value="none">None</option><option value="bearer">Bearer token</option><option value="basic">Username and password</option><option value="apikey">API key</option>
+          <option value="none">None</option><option value="bearer">Bearer token</option><option value="basic">Username and password</option><option value="apikey">API key</option><option value="oauth2">OAuth 2.0 (client credentials)</option>
         </select>
       </label>
       {auth.type === "bearer" && <label><span>Token</span><VarInput value={auth.token} vars={vars} placeholder="Paste a token or use {{token}}" onChange={token => set({ token })} /><TokenChip value={auth.token} label="the Auth token" tokens={tokens} /></label>}
@@ -84,6 +103,18 @@ function AuthEditor({ tab, vars, tokens, update }: { tab: Tab; vars: string[]; t
         <label><span>Name</span><VarInput value={auth.key} vars={vars} placeholder="X-API-Key" onChange={key => set({ key })} /></label>
         <label><span>Value</span><VarInput value={auth.value} vars={vars} onChange={value => set({ value })} /><TokenChip value={auth.value} label="the API key" tokens={tokens} /></label>
         <label><span>Send in</span><select value={auth.placement} onChange={event => set({ placement: event.target.value as "header" | "query" })}><option value="header">Header</option><option value="query">Query string</option></select></label>
+      </>}
+      {auth.type === "oauth2" && <>
+        <label><span>Token URL</span><VarInput value={auth.tokenUrl} vars={vars} placeholder="https://auth.example.com/oauth/token" onChange={tokenUrl => set({ tokenUrl })} /></label>
+        <label><span>Client ID</span><VarInput value={auth.clientId} vars={vars} onChange={clientId => set({ clientId })} /></label>
+        <label><span>Client secret</span><VarInput type="password" value={auth.clientSecret} vars={vars} onChange={clientSecret => set({ clientSecret })} /></label>
+        <label><span>Scope</span><VarInput value={auth.scope} vars={vars} placeholder="Optional, such as read write" onChange={scope => set({ scope })} /></label>
+        <label><span>Send client as</span><select value={auth.clientAuth} onChange={event => set({ clientAuth: event.target.value as "body" | "basic" })}><option value="body">Fields in the token request</option><option value="basic">Basic auth header</option></select></label>
+        <div className="lab-oauth-state">
+          <p className="lab-muted">{oauth.state}</p>
+          {oauth.token && <TokenChip value={oauth.token} label="the OAuth access token" tokens={tokens} />}
+          <button type="button" className="lab-link" disabled={!auth.tokenUrl.trim() || oauth.busy} onClick={oauth.refresh}>{oauth.token ? "Get a new token" : "Get token now"}</button>
+        </div>
       </>}
       {auth.type === "none" && <p className="lab-muted lab-panel-note">No credentials are added to this request.</p>}
     </div>
@@ -157,7 +188,7 @@ function SettingsEditor({ tab, collections, savedCollectionId, update, onMoveTo 
   );
 }
 
-export function RequestEditor({ tab, prepared, vars, collections, savedCollectionId, tokens, update, onParamsChange, onMoveTo }: EditorProps) {
+export function RequestEditor({ tab, oauth, prepared, vars, collections, savedCollectionId, tokens, update, onParamsChange, onMoveTo }: EditorProps) {
   const automatic = prepared.headers.filter(header => header.source !== "yours");
   const source = { auth: "from Auth", body: "from Body", default: "default" };
   return (
@@ -181,7 +212,7 @@ export function RequestEditor({ tab, prepared, vars, collections, savedCollectio
             )}
           </>
         )}
-        {tab.panel === "auth" && <AuthEditor tab={tab} vars={vars} tokens={tokens} update={update} />}
+        {tab.panel === "auth" && <AuthEditor tab={tab} vars={vars} tokens={tokens} oauth={oauth} update={update} />}
         {tab.panel === "body" && <BodyEditor tab={tab} vars={vars} tokens={tokens} update={update} />}
         {tab.panel === "checks" && <ChecksEditor tab={tab} vars={vars} update={update} />}
         {tab.panel === "settings" && <SettingsEditor tab={tab} collections={collections} savedCollectionId={savedCollectionId} update={update} onMoveTo={onMoveTo} />}

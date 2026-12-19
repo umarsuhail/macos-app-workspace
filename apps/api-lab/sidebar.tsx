@@ -74,7 +74,7 @@ export function Sidebar(props: SidebarProps) {
       {section === "saved" ? (
         <>
           <div className="lab-side-list">
-            {!collections.length && <p className="lab-muted lab-side-empty">Press <kbd>Ctrl</kbd> <kbd>S</kbd> to save a request here, or import a Postman collection below.</p>}
+            {!collections.length && <p className="lab-muted lab-side-empty">Press <kbd>Ctrl</kbd> <kbd>S</kbd> to save a request here, or import a Postman collection, an OpenAPI file or a HAR capture below.</p>}
             {collections.map(collection => {
               const shown = collection.requests.filter(matches);
               if (needle && !shown.length) return null;
@@ -114,9 +114,9 @@ export function Sidebar(props: SidebarProps) {
           </div>
           <div className="lab-side-foot">
             <button type="button" className="lab-link" onClick={props.onAddCollection}><FolderPlus size={13} /> New</button>
-            <button type="button" className="lab-link" title="Import a Postman collection or environment, or an API Lab export" onClick={() => fileInput.current?.click()}><Upload size={13} /> Import</button>
+            <button type="button" className="lab-link" title="Import a Postman collection or environment, an OpenAPI or Swagger file (JSON), a HAR file from the browser, or an API Lab export" onClick={() => fileInput.current?.click()}><Upload size={13} /> Import</button>
             <button type="button" className="lab-link" title="Export collections and environments, including any secrets in them" onClick={props.onExport}><Download size={13} /> Export</button>
-            <input ref={fileInput} hidden type="file" accept=".json,application/json" onChange={event => { const file = event.target.files?.[0]; if (file) props.onImport(file); event.target.value = ""; }} />
+            <input ref={fileInput} hidden type="file" accept=".json,.har,application/json" onChange={event => { const file = event.target.files?.[0]; if (file) props.onImport(file); event.target.value = ""; }} />
           </div>
         </>
       ) : (

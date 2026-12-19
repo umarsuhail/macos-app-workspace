@@ -1,11 +1,11 @@
-import { resolve, type LabResponse, type RequestData } from "./model";
+import { emptyAuth, kv, normalizeRequest, parseLooseJson, resolve, type Auth, type LabResponse, type RequestData } from "./model";
 
 export type PreparedHeader = { key: string; value: string; source: "yours" | "auth" | "body" | "default" };
 export type PreparedBody =
   | { kind: "none" }
   | { kind: "text"; text: string }
   | { kind: "multipart"; rows: { key: string; value: string; rowId: string; isFile: boolean }[] };
-export type Prepared = { method: string; url: string; headers: PreparedHeader[]; body: PreparedBody; missing: string[]; urlError: string };
+export type Prepared = { method: string; url: string; headers: PreparedHeader[]; body: PreparedBody; missing: string[]; urlError: string; bodyError: string };
 
 export type Failure = { title: string; detail: string; hint?: string };
 export type Outcome = { ok: true; response: LabResponse } | { ok: false; cancelled?: boolean; failure: Failure };
@@ -16,14 +16,15 @@ export const pickedFiles = new Map<string, File>();
 const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|::1)/i;
 const utf8ToBase64 = (value: string) => btoa(String.fromCharCode(...new TextEncoder().encode(value)));
 
-export function prepare(request: RequestData, vars: Record<string, string>): Prepared {
+// oauthToken is the access token fetched for an OAuth 2.0 request, when there is one yet.
+export function prepare(request: RequestData, vars: Record<string, string>, oauthToken?: string): Prepared {
   const missing = new Set<string>();
   const fill = (value: string) => resolve(value, vars, missing);
 
   const urlMissing = new Set<string>();
   let url = resolve(request.url.trim(), vars, urlMissing);
   urlMissing.forEach(name => missing.add(name));
-  let urlError = "";
+  let urlError = "", bodyError = "";
 
   const headers: PreparedHeader[] = request.headers.filter(row => row.enabled && row.key.trim()).map(row => ({ key: fill(row.key.trim()), value: fill(row.value), source: "yours" }));
   const has = (name: string) => headers.some(header => header.key.toLowerCase() === name);
@@ -36,11 +37,21 @@ export function prepare(request: RequestData, vars: Record<string, string>): Pre
     if (auth.placement === "query") queryAuth = [fill(auth.key), fill(auth.value)];
     else if (!has(fill(auth.key).toLowerCase())) headers.push({ key: fill(auth.key), value: fill(auth.value), source: "auth" });
   }
+  if (auth.type === "oauth2" && !has("authorization")) headers.push({ key: "Authorization", value: `Bearer ${oauthToken ?? "<access token>"}`, source: "auth" });
 
   let body: PreparedBody = { kind: "none" };
   if (request.method !== "GET" && request.method !== "HEAD") {
     const addType = (type: string) => { if (!has("content-type")) headers.push({ key: "Content-Type", value: type, source: "body" }); };
     if (request.bodyMode === "json" && request.bodyText.trim()) { body = { kind: "text", text: fill(request.bodyText) }; addType("application/json"); }
+    else if (request.bodyMode === "graphql" && request.bodyText.trim()) {
+      let variables: unknown = {};
+      if (request.graphqlVars.trim()) {
+        try { variables = parseLooseJson(fill(request.graphqlVars)); }
+        catch (error) { bodyError = `The GraphQL variables aren't valid JSON: ${error instanceof Error ? error.message : "check them in Body"}`; }
+      }
+      body = { kind: "text", text: JSON.stringify({ query: fill(request.bodyText), variables }) };
+      addType("application/json");
+    }
     else if (request.bodyMode === "text" && request.bodyText) { body = { kind: "text", text: fill(request.bodyText) }; addType("text/plain"); }
     else if (request.bodyMode === "form") {
       const pairs = new URLSearchParams();
@@ -68,7 +79,7 @@ export function prepare(request: RequestData, vars: Record<string, string>): Pre
     } catch { urlError = `"${url}" isn't a valid URL.`; }
   }
 
-  return { method: request.method, url, headers, body, missing: [...missing], urlError };
+  return { method: request.method, url, headers, body, missing: [...missing], urlError, bodyError };
 }
 
 async function bodyBytes(body: PreparedBody): Promise<{ bytes: Uint8Array | null; contentType?: string }> {
@@ -176,3 +187,35 @@ export async function execute(request: RequestData, prepared: Prepared, signal: 
     return { ok: false, failure: { title: "Couldn't send the request", detail: error instanceof Error ? error.message : String(error) } };
   }
 }
+
+/* OAuth 2.0 client credentials */
+
+export type OAuthToken = { token: string; expiresAt: number | null };
+
+// The token request, built as an ordinary request so it goes through the same route,
+// timeout and error handling as everything else.
+export function oauthTokenRequest(auth: Auth, vars: Record<string, string>): RequestData {
+  const fill = (value: string) => resolve(value, vars);
+  const request = normalizeRequest({ name: "OAuth token", method: "POST", url: fill(auth.tokenUrl), bodyMode: "form" });
+  request.form = [kv("grant_type", "client_credentials")];
+  if (auth.clientAuth === "basic") request.auth = { ...emptyAuth(), type: "basic", username: fill(auth.clientId), password: fill(auth.clientSecret) };
+  else request.form.push(kv("client_id", fill(auth.clientId)), kv("client_secret", fill(auth.clientSecret)));
+  if (auth.scope.trim()) request.form.push(kv("scope", fill(auth.scope)));
+  request.headers = [kv("Accept", "application/json")];
+  return request;
+}
+
+export function readOAuthToken(response: LabResponse, now: number): ({ ok: true } & OAuthToken) | { ok: false; message: string } {
+  const body = (response.isJson && response.json && typeof response.json === "object" ? response.json : {}) as Record<string, unknown>;
+  if (response.status < 400 && typeof body.access_token === "string" && body.access_token) {
+    const seconds = Number(body.expires_in);
+    return { ok: true, token: body.access_token, expiresAt: Number.isFinite(seconds) && seconds > 0 ? now + seconds * 1000 : null };
+  }
+  const reason = [body.error, body.error_description].filter(part => typeof part === "string" && part).join(": ");
+  if (reason) return { ok: false, message: `The token server said ${reason}.` };
+  if (response.status >= 400) return { ok: false, message: `The token server answered ${response.status}${response.statusText ? ` ${response.statusText}` : ""}.` };
+  return { ok: false, message: "The token server's answer has no access_token." };
+}
+
+// Tokens are kept per token URL, client and scope, with variables filled in.
+export const oauthCacheKey = (auth: Auth, vars: Record<string, string>) => JSON.stringify([auth.tokenUrl, auth.clientId, auth.clientSecret, auth.scope, auth.clientAuth].map(value => resolve(value, vars)));

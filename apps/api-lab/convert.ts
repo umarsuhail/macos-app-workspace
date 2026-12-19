@@ -1,4 +1,4 @@
-import { emptyAuth, jsonError, kv, normalizeCollections, normalizeEnvs, normalizeRequest, paramsFromUrl, uid, urlFromParams, type Collection, type Env, type RequestData, type Saved } from "./model";
+import { emptyAuth, jsonError, kv, normalizeCollections, normalizeEnvs, normalizeRequest, paramsFromUrl, uid, urlFromParams, type Collection, type Env, type KV, type RequestData, type Saved } from "./model";
 import type { Prepared } from "./send";
 
 /* cURL import */
@@ -184,6 +184,72 @@ export function toPython(prepared: Prepared) {
   return lines.join("\n");
 }
 
+export function toHttpie(prepared: Prepared) {
+  const parts = [`http ${prepared.method} ${shellQuote(prepared.url)}`];
+  for (const header of written(prepared)) parts.push(shellQuote(`${header.key}:${header.value}`));
+  if (prepared.body.kind === "text") parts.push(`--raw ${shellQuote(prepared.body.text)}`);
+  if (prepared.body.kind === "multipart") {
+    parts.push("--multipart");
+    for (const row of prepared.body.rows) parts.push(shellQuote(`${row.key}${row.isFile ? "@" : "="}${row.value}`));
+  }
+  return parts.join(" \\\n  ");
+}
+
+const goString = (value: string) => JSON.stringify(value);
+
+export function toGo(prepared: Prepared) {
+  const imports = new Set(["fmt", "io", "net/http"]);
+  const setup: string[] = [];
+  let body = "nil";
+  if (prepared.body.kind === "text") { imports.add("strings"); body = `strings.NewReader(${goString(prepared.body.text)})`; }
+  if (prepared.body.kind === "multipart") {
+    imports.add("bytes").add("mime/multipart");
+    setup.push("\tvar payload bytes.Buffer", "\twriter := multipart.NewWriter(&payload)");
+    for (const row of prepared.body.rows) {
+      if (row.isFile) {
+        imports.add("os").add("path/filepath");
+        setup.push("\t{", `\t\tfile, err := os.Open(${goString(row.value || "file")})`, "\t\tif err != nil {\n\t\t\tpanic(err)\n\t\t}", `\t\tpart, _ := writer.CreateFormFile(${goString(row.key)}, filepath.Base(file.Name()))`, "\t\tio.Copy(part, file)", "\t\tfile.Close()", "\t}");
+      } else setup.push(`\twriter.WriteField(${goString(row.key)}, ${goString(row.value)})`);
+    }
+    setup.push("\twriter.Close()", "");
+    body = "&payload";
+  }
+  const lines = [
+    "package main", "", "import (", ...[...imports].sort().map(name => `\t"${name}"`), ")", "", "func main() {",
+    ...setup,
+    `\treq, err := http.NewRequest(${goString(prepared.method)}, ${goString(prepared.url)}, ${body})`,
+    "\tif err != nil {", "\t\tpanic(err)", "\t}",
+    ...written(prepared).map(header => `\treq.Header.Set(${goString(header.key)}, ${goString(header.value)})`),
+    ...(prepared.body.kind === "multipart" ? ["\treq.Header.Set(\"Content-Type\", writer.FormDataContentType())"] : []),
+    "", "\tresp, err := http.DefaultClient.Do(req)", "\tif err != nil {", "\t\tpanic(err)", "\t}", "\tdefer resp.Body.Close()",
+    "\tdata, _ := io.ReadAll(resp.Body)", "\tfmt.Println(resp.Status, string(data))", "}",
+  ];
+  return lines.join("\n");
+}
+
+const psString = (value: string) => `'${value.replace(/'/g, "''")}'`;
+
+export function toPowerShell(prepared: Prepared) {
+  // Windows PowerShell refuses Content-Type in -Headers, so it goes in -ContentType.
+  const headers = written(prepared).filter(header => header.key.toLowerCase() !== "content-type");
+  const contentType = written(prepared).find(header => header.key.toLowerCase() === "content-type")?.value;
+  const method = prepared.method[0] + prepared.method.slice(1).toLowerCase();
+  const lines: string[] = [];
+  const args = [`-Uri ${psString(prepared.url)}`, `-Method ${method}`];
+  if (headers.length) {
+    lines.push("$headers = @{", ...headers.map(header => `  ${psString(header.key)} = ${psString(header.value)}`), "}", "");
+    args.push("-Headers $headers");
+  }
+  if (contentType && prepared.body.kind === "text") args.push(`-ContentType ${psString(contentType)}`);
+  if (prepared.body.kind === "text") args.push(`-Body ${psString(prepared.body.text)}`);
+  if (prepared.body.kind === "multipart") {
+    lines.push("# -Form needs PowerShell 7 or later.", "$form = @{", ...prepared.body.rows.map(row => `  ${psString(row.key)} = ${row.isFile ? `Get-Item ${psString(row.value || "file")}` : psString(row.value)}`), "}", "");
+    args.push("-Form $form");
+  }
+  lines.push(`$response = Invoke-RestMethod ${args.join(" ")}`, "$response");
+  return lines.join("\n");
+}
+
 /* Import and export */
 
 export type Imported = { collections: Collection[]; envs: Env[]; summary: string };
@@ -198,6 +264,8 @@ function fromPostmanAuth(auth: unknown) {
   };
   if (source.type === "bearer") return { ...emptyAuth(), type: "bearer" as const, token: read("token") };
   if (source.type === "basic") return { ...emptyAuth(), type: "basic" as const, username: read("username"), password: read("password") };
+  if (source.type === "oauth2" && read("grant_type") === "client_credentials") return { ...emptyAuth(), type: "oauth2" as const, tokenUrl: read("accessTokenUrl"), clientId: read("clientId"), clientSecret: read("clientSecret"), scope: read("scope"), clientAuth: read("client_authentication") === "body" ? ("body" as const) : ("basic" as const) };
+  if (source.type === "oauth2") return { ...emptyAuth(), type: "bearer" as const, token: read("accessToken") || "{{token}}" };
   if (source.type === "apikey") return { ...emptyAuth(), type: "apikey" as const, key: read("key"), value: read("value"), placement: read("in") === "query" ? ("query" as const) : ("header" as const) };
   return emptyAuth();
 }
@@ -227,10 +295,10 @@ function fromPostmanRequest(name: string, input: unknown, inheritedAuth: unknown
     });
   } else if (body.mode === "graphql") {
     const graphql = (body.graphql ?? {}) as { query?: unknown; variables?: unknown };
-    let variables: unknown = {};
-    try { variables = JSON.parse(String(graphql.variables || "{}")); } catch { /* Left empty if unreadable. */ }
-    result.bodyMode = "json";
-    result.bodyText = JSON.stringify({ query: String(graphql.query ?? ""), variables }, null, 2);
+    result.bodyMode = "graphql";
+    result.bodyText = String(graphql.query ?? "");
+    const variables = typeof graphql.variables === "string" ? graphql.variables : graphql.variables ? JSON.stringify(graphql.variables) : "";
+    try { result.graphqlVars = variables.trim() ? JSON.stringify(JSON.parse(variables), null, 2) : ""; } catch { result.graphqlVars = variables; }
   }
   result.url = rawUrl || urlFromParams("", result.params);
   return { ...result, id: uid() };
@@ -272,7 +340,192 @@ export function parseImport(source: string): Imported {
     return { collections: [], envs: [{ id: uid(), name: data.name, vars }], summary: `environment "${data.name}"` };
   }
 
-  throw new Error("That file isn't an API Lab export, a Postman collection or a Postman environment.");
+  if (typeof data.openapi === "string" || data.swagger === "2.0") return fromOpenApi(data);
+  const log = data.log as { entries?: unknown } | undefined;
+  if (log && Array.isArray(log.entries)) return fromHar(log.entries);
+
+  throw new Error("That file isn't an API Lab export, a Postman collection or environment, an OpenAPI or Swagger file (as JSON), or a HAR file.");
+}
+
+/* OpenAPI 3 and Swagger 2 */
+
+type Json = Record<string, unknown>;
+const object = (value: unknown): Json => (value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {});
+const array = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "head", "options"];
+
+// Follows a local "#/a/b" reference, at most a few levels deep.
+function deref(root: Json, value: unknown, seen = 0): Json {
+  const node = object(value);
+  if (typeof node.$ref !== "string" || seen > 8) return node;
+  if (!node.$ref.startsWith("#/")) return {};
+  let target: unknown = root;
+  for (const part of node.$ref.slice(2).split("/")) target = object(target)[part.replace(/~1/g, "/").replace(/~0/g, "~")];
+  return deref(root, target, seen + 1);
+}
+
+// An example value built from a schema, preferring the examples the file gives.
+function sample(root: Json, input: unknown, depth = 0): unknown {
+  const schema = deref(root, input);
+  if (depth > 6) return null;
+  if (schema.example !== undefined) return schema.example;
+  if (schema.default !== undefined) return schema.default;
+  if (Array.isArray(schema.enum) && schema.enum.length) return schema.enum[0];
+  if (Array.isArray(schema.allOf)) return Object.assign({}, ...schema.allOf.map(part => object(sample(root, part, depth + 1))));
+  const choice = array(schema.oneOf)[0] ?? array(schema.anyOf)[0];
+  if (choice) return sample(root, choice, depth + 1);
+  const type = Array.isArray(schema.type) ? schema.type.find(item => item !== "null") : schema.type;
+  if (type === "object" || schema.properties) return Object.fromEntries(Object.entries(object(schema.properties)).map(([key, value]) => [key, sample(root, value, depth + 1)]));
+  if (type === "array") return [sample(root, schema.items, depth + 1)];
+  if (type === "integer" || type === "number") return 0;
+  if (type === "boolean") return false;
+  if (type === "string") return schema.format === "date-time" ? "2026-01-01T00:00:00Z" : schema.format === "date" ? "2026-01-01" : schema.format === "uuid" ? "00000000-0000-0000-0000-000000000000" : schema.format === "email" ? "name@example.com" : "string";
+  return null;
+}
+
+const asText = (value: unknown) => (value === undefined || value === null ? "" : typeof value === "string" ? value : JSON.stringify(value));
+
+function parameterValue(root: Json, parameter: Json) {
+  const examples = Object.values(object(parameter.examples)).map(example => object(example).value);
+  const schema = deref(root, parameter.schema);
+  const value = parameter.example ?? examples[0] ?? parameter["x-example"] ?? schema.example ?? schema.default ?? parameter.default ?? array(schema.enum)[0];
+  return asText(value);
+}
+
+function authFromScheme(root: Json, scheme: Json): RequestData["auth"] {
+  const type = String(scheme.type ?? "").toLowerCase();
+  if (type === "http" && String(scheme.scheme).toLowerCase() === "basic" || type === "basic") return { ...emptyAuth(), type: "basic", username: "{{username}}", password: "{{password}}" };
+  if (type === "http") return { ...emptyAuth(), type: "bearer", token: "{{token}}" };
+  if (type === "apikey") return { ...emptyAuth(), type: "apikey", key: String(scheme.name ?? "X-API-Key"), value: "{{apiKey}}", placement: scheme.in === "query" ? "query" : "header" };
+  if (type === "oauth2") {
+    const flow = object(object(scheme.flows).clientCredentials);
+    const tokenUrl = String(flow.tokenUrl ?? (scheme.flow === "application" ? scheme.tokenUrl ?? "" : ""));
+    if (tokenUrl) return { ...emptyAuth(), type: "oauth2", tokenUrl, clientId: "{{clientId}}", clientSecret: "{{clientSecret}}", scope: Object.keys(object(flow.scopes ?? scheme.scopes)).join(" ") };
+  }
+  if (type === "oauth2" || type === "openidconnect") return { ...emptyAuth(), type: "bearer", token: "{{token}}" };
+  return emptyAuth();
+}
+
+function baseUrlOf(data: Json) {
+  if (data.swagger) {
+    const host = String(data.host ?? "");
+    return host ? `${String(array(data.schemes)[0] ?? "https")}://${host}${String(data.basePath ?? "")}` : String(data.basePath ?? "");
+  }
+  const server = object(array(data.servers)[0]);
+  const variables = object(server.variables);
+  return String(server.url ?? "").replace(/\{([^}]+)\}/g, (whole, name: string) => asText(object(variables[name]).default) || whole);
+}
+
+function fromOpenApi(data: Json): Imported {
+  const name = String(object(data.info).title ?? "Imported API");
+  const schemes = object(object(data.components).securitySchemes ?? data.securityDefinitions);
+  const requests: Saved[] = [];
+  for (const [path, item] of Object.entries(object(data.paths))) {
+    const pathItem = deref(data, item);
+    for (const method of HTTP_METHODS) {
+      if (!pathItem[method]) continue;
+      const operation = object(pathItem[method]);
+      const parameters = new Map<string, Json>();
+      for (const parameter of [...array(pathItem.parameters), ...array(operation.parameters)].map(entry => deref(data, entry))) parameters.set(`${parameter.in}:${parameter.name}`, parameter);
+
+      const tag = array(operation.tags)[0];
+      const request = normalizeRequest({ method, name: `${tag ? `${String(tag)} / ` : ""}${String(operation.summary || operation.operationId || `${method.toUpperCase()} ${path}`)}` });
+      const query: KV[] = [], form: KV[] = [];
+      for (const parameter of parameters.values()) {
+        const key = String(parameter.name ?? ""), value = parameterValue(data, parameter), required = parameter.required === true;
+        if (parameter.in === "query") query.push(kv(key, value, required));
+        if (parameter.in === "header" && !/^(accept|content-type|authorization)$/i.test(key)) request.headers.push(kv(key, value, required || !!value));
+        if (parameter.in === "body") { request.bodyMode = "json"; request.bodyText = JSON.stringify(sample(data, parameter.schema), null, 2); }
+        if (parameter.in === "formData") {
+          const row = kv(key, parameter.type === "file" ? "" : value, true);
+          if (parameter.type === "file") { row.isFile = true; request.bodyMode = "multipart"; }
+          form.push(row);
+        }
+      }
+      if (form.length) { request.bodyMode = request.bodyMode === "multipart" || array(operation.consumes ?? data.consumes).includes("multipart/form-data") ? "multipart" : "form"; request.form = form; }
+
+      const content = object(deref(data, operation.requestBody).content);
+      const jsonType = Object.keys(content).find(type => /json/i.test(type));
+      const formType = Object.keys(content).find(type => /x-www-form-urlencoded|multipart\/form-data/i.test(type));
+      if (jsonType) {
+        const media = object(content[jsonType]);
+        const example = media.example ?? object(Object.values(object(media.examples))[0]).value;
+        request.bodyMode = "json";
+        request.bodyText = JSON.stringify(example !== undefined ? example : sample(data, media.schema), null, 2);
+      } else if (formType) {
+        const properties = object(deref(data, object(content[formType]).schema).properties);
+        request.bodyMode = /multipart/i.test(formType) ? "multipart" : "form";
+        request.form = Object.entries(properties).map(([key, value]) => {
+          const property = deref(data, value);
+          const row = kv(key, property.format === "binary" ? "" : asText(sample(data, property)));
+          if (property.format === "binary") row.isFile = true;
+          return row;
+        });
+      }
+
+      const security = array(operation.security ?? data.security);
+      const schemeName = Object.keys(object(security[0]))[0];
+      if (schemeName && schemes[schemeName]) request.auth = authFromScheme(data, deref(data, schemes[schemeName]));
+
+      request.params = query;
+      request.url = urlFromParams(`{{baseUrl}}${path.replace(/\{([^}]+)\}/g, "{{$1}}")}`, query);
+      requests.push({ ...request, id: uid() });
+    }
+  }
+  const envs: Env[] = [{ id: uid(), name, vars: [kv("baseUrl", baseUrlOf(data))] }];
+  return { collections: [{ id: uid(), name, open: true, requests }], envs, summary: `"${name}" with ${count(requests.length, "request")} and its server as {{baseUrl}}` };
+}
+
+/* HAR, as saved from the browser's developer tools */
+
+const STATIC_FILE = /\.(js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|map|mp4|webm|mp3)$/i;
+const KEPT_TYPES = new Set(["xhr", "fetch", "document", "other"]);
+const BROWSER_HEADERS = /^(:|sec-)|^(content-length|host|connection|accept-encoding|user-agent|upgrade-insecure-requests|priority)$/i;
+
+function fromHar(entries: unknown[]): Imported {
+  const requests: Saved[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries.map(object)) {
+    const source = object(entry.request);
+    const url = String(source.url ?? ""), method = String(source.method ?? "GET").toUpperCase();
+    let pathname = url;
+    try { pathname = new URL(url).pathname; } catch { continue; }
+    const type = typeof entry._resourceType === "string" ? entry._resourceType : "";
+    if (method === "OPTIONS" || (type ? !KEPT_TYPES.has(type) : STATIC_FILE.test(pathname))) continue;
+
+    const post = object(source.postData);
+    const signature = JSON.stringify([method, url, post.text ?? ""]);
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+
+    const request = normalizeRequest({ name: `${pathname}`, method, url });
+    const mime = String(post.mimeType ?? "").toLowerCase();
+    const posted = array(post.params).map(object);
+    if (/multipart\/form-data/.test(mime) && posted.length) {
+      request.bodyMode = "multipart";
+      request.form = posted.map(param => {
+        const row = kv(String(param.name ?? ""), String(param.fileName ?? param.value ?? ""));
+        if (param.fileName) row.isFile = true;
+        return row;
+      });
+    } else if (/x-www-form-urlencoded/.test(mime)) {
+      request.bodyMode = "form";
+      request.form = posted.length ? posted.map(param => kv(String(param.name ?? ""), String(param.value ?? ""))) : [...new URLSearchParams(String(post.text ?? ""))].map(([key, value]) => kv(key, value));
+    } else if (typeof post.text === "string" && post.text) {
+      request.bodyText = post.text;
+      request.bodyMode = /json/.test(mime) || !jsonError(post.text) ? "json" : "text";
+    }
+    request.headers = array(source.headers).map(object)
+      .filter(header => !BROWSER_HEADERS.test(String(header.name ?? "")))
+      .filter(header => !(String(header.name).toLowerCase() === "content-type" && request.bodyMode !== "text"))
+      .map(header => kv(String(header.name ?? ""), String(header.value ?? "")));
+    request.params = paramsFromUrl(url, []);
+    requests.push({ ...request, id: uid() });
+  }
+  if (!requests.length) throw new Error("That HAR file has no API requests in it, only page files such as scripts and images.");
+  let name = "Browser capture";
+  try { name = new URL(requests[0].url).host; } catch { /* Keeps the default name. */ }
+  return { collections: [{ id: uid(), name, open: true, requests }], envs: [], summary: `"${name}" with ${count(requests.length, "request")} from the browser` };
 }
 
 export const toExport = (collections: Collection[], envs: Env[]) => JSON.stringify({ apiLab: 1, collections, envs }, null, 2);

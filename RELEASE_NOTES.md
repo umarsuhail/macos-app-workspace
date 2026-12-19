@@ -1,5 +1,21 @@
 # Release notes
 
+## 2026-12-19 — API Lab: GraphQL, OAuth 2.0, OpenAPI and HAR import, response changes
+
+API Lab now covers the parts of Postman, Insomnia and Hoppscotch it was missing, and shows what changed between two responses, which none of them do out of the box.
+
+- **GraphQL:** a new GraphQL body type with a query field and a variables field. Variables are JSON and can use `{{variables}}`, quoted or not. It is sent as a JSON POST, and picking GraphQL on a GET request switches it to POST. A variables field that isn't valid JSON stops the send with the reason. Postman collections with GraphQL bodies now import as GraphQL requests.
+- **OAuth 2.0 client credentials:** a new Auth type with token URL, client ID, client secret and scope, and a choice of sending the client in the token request or as a Basic header.
+  - The token is fetched by itself before the first send and kept in memory until shortly before it runs out, then fetched again. Nothing about it is saved to storage.
+  - If the server answers 401 to a kept token, API Lab gets a new one and sends once more.
+  - The Auth panel says whether a token is in use and until when, shows the token server's error if there was one, and has a button to get a new token now. The token can be opened in the JWT decoder.
+  - Collection runs use the same tokens. Postman client credentials auth imports as this type.
+- **Import OpenAPI and Swagger (JSON):** an OpenAPI 3 or Swagger 2 file becomes a collection with one request per operation, named by tag and summary. The server becomes `{{baseUrl}}` in a new environment, and path parameters become `{{variables}}`. Required query parameters are on and optional ones are listed but off, with the file's examples or defaults filled in. Header parameters, JSON bodies (from the file's examples, or built from the schema), form and multipart bodies, and the security scheme (bearer, basic, API key, OAuth 2.0) carry over. YAML files aren't read yet; convert them to JSON first.
+- **Import HAR files:** a HAR saved from the browser's developer tools becomes a collection of its API calls. Scripts, styles, images, fonts and preflight requests are left out, repeated identical calls are kept once, and headers the browser sets by itself (such as `sec-*`, `Host` and `Content-Length`) are dropped.
+- **More code:** Copy as code adds HTTPie, Go and PowerShell to cURL, JavaScript and Python. The Go code compiles as is, multipart uploads included, and the PowerShell code passes Content-Type in `-ContentType` so it also works in Windows PowerShell 5.1.
+- **Changes:** after a second send in the same tab, a Changes view compares the response with the previous one: the status, time and size, and the body line by line, with unchanged stretches folded away. JSON is compared pretty-printed, so a change of formatting alone doesn't count. Very large bodies say they are too large to compare instead of slowing the app down.
+- Tests for all of the above are in `apps/api-lab/lab.test.ts`.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
