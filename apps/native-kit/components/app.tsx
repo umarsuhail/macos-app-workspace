@@ -1,6 +1,6 @@
 "use client";
 import {
-  Blocks, Boxes, Download, Droplets, LayoutGrid, LayoutTemplate, Layers, Menu, Monitor, Palette, Search, Smartphone, Sparkles, Terminal, X,
+  Blocks, Boxes, Download, Droplets, LayoutGrid, LayoutTemplate, Layers, Menu, Monitor, Palette, Search, Smartphone, Sparkles, Terminal, Wand2, X,
 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Badge } from "../kit/badge";
@@ -14,12 +14,13 @@ import { ToastProvider } from "../kit/toast";
 import { cn } from "../kit/utils";
 import { ComponentPage } from "./component-page";
 import { CliPage, GradientsPage, InstallPage, MaterialsPage, ThemesPage } from "./guides";
+import { ThemeBuilderPage } from "./theme-builder-page";
 import { ComponentsIndex, OverviewPage, TemplatePage, TemplatesIndex } from "./overview";
 import { categories, components, templates, type Platform } from "./registry";
 import { ThemeMenu } from "./theme-menu";
 
 export type Route =
-  | { page: "overview" | "install" | "themes" | "gradients" | "materials" | "cli" | "components" | "templates" }
+  | { page: "overview" | "install" | "themes" | "builder" | "gradients" | "materials" | "cli" | "components" | "templates" }
   | { page: "component"; name: string }
   | { page: "template"; name: string; platform: Platform };
 export type Go = (r: Route) => void;
@@ -28,6 +29,7 @@ const GUIDES = [
   { page: "overview", label: "Overview", icon: Sparkles },
   { page: "install", label: "Installation", icon: Download },
   { page: "themes", label: "Themes", icon: Palette },
+  { page: "builder", label: "Theme builder", icon: Wand2 },
   { page: "gradients", label: "Gradients", icon: Droplets },
   { page: "materials", label: "Materials", icon: Layers },
   { page: "cli", label: "CLI", icon: Terminal },
@@ -280,6 +282,8 @@ function Page({ route, go }: { route: Route; go: Go }) {
       return <InstallPage />;
     case "themes":
       return <ThemesPage />;
+    case "builder":
+      return <ThemeBuilderPage />;
     case "gradients":
       return <GradientsPage />;
     case "materials":
