@@ -3,9 +3,13 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
 export type KV = { id: string; key: string; value: string; enabled: boolean; isFile?: boolean };
-export type AuthType = "none" | "bearer" | "basic" | "apikey";
-export type Auth = { type: AuthType; token: string; username: string; password: string; key: string; value: string; placement: "header" | "query" };
-export type BodyMode = "none" | "json" | "text" | "form" | "multipart";
+export type AuthType = "none" | "bearer" | "basic" | "apikey" | "oauth2";
+export type Auth = {
+  type: AuthType; token: string; username: string; password: string; key: string; value: string; placement: "header" | "query";
+  // OAuth 2.0 client credentials. clientAuth says where the client ID and secret go on the token request.
+  tokenUrl: string; clientId: string; clientSecret: string; scope: string; clientAuth: "body" | "basic";
+};
+export type BodyMode = "none" | "json" | "text" | "form" | "multipart" | "graphql";
 export type CheckKind = "status" | "time" | "contains" | "json" | "header";
 export type Check = { id: string; kind: CheckKind; target: string; value: string; enabled: boolean };
 export type Capture = { id: string; name: string; path: string };
@@ -21,6 +25,8 @@ export type RequestData = {
   auth: Auth;
   bodyMode: BodyMode;
   bodyText: string;
+  // Variables for a GraphQL query, as JSON. The query itself is bodyText.
+  graphqlVars: string;
   form: KV[];
   checks: Check[];
   captures: Capture[];
@@ -50,7 +56,7 @@ export const HISTORY_LIMIT = 50;
 const HISTORY_BODY_LIMIT = 50_000;
 
 export const kv = (key = "", value = "", enabled = true): KV => ({ id: uid(), key, value, enabled });
-export const emptyAuth = (): Auth => ({ type: "none", token: "", username: "", password: "", key: "", value: "", placement: "header" });
+export const emptyAuth = (): Auth => ({ type: "none", token: "", username: "", password: "", key: "", value: "", placement: "header", tokenUrl: "", clientId: "", clientSecret: "", scope: "", clientAuth: "body" });
 
 // Everything read from storage or an imported file goes through these, so a damaged
 // or hand-edited value can't break the app later.
@@ -72,16 +78,22 @@ export function normalizeRequest(input: unknown): RequestData {
     params: normalizeKVs(source.params),
     headers: normalizeKVs(source.headers),
     auth: {
-      type: oneOf(auth.type, ["none", "bearer", "basic", "apikey"] as const, "none"),
+      type: oneOf(auth.type, ["none", "bearer", "basic", "apikey", "oauth2"] as const, "none"),
       token: text(auth.token),
       username: text(auth.username),
       password: text(auth.password),
       key: text(auth.key),
       value: text(auth.value),
       placement: oneOf(auth.placement, ["header", "query"] as const, "header"),
+      tokenUrl: text(auth.tokenUrl),
+      clientId: text(auth.clientId),
+      clientSecret: text(auth.clientSecret),
+      scope: text(auth.scope),
+      clientAuth: oneOf(auth.clientAuth, ["body", "basic"] as const, "body"),
     },
-    bodyMode: oneOf(source.bodyMode, ["none", "json", "text", "form", "multipart"] as const, "none"),
+    bodyMode: oneOf(source.bodyMode, ["none", "json", "text", "form", "multipart", "graphql"] as const, "none"),
     bodyText: text(source.bodyText),
+    graphqlVars: text(source.graphqlVars),
     form: normalizeKVs(source.form),
     checks: list(source.checks).map(check => ({ id: text(check.id) || uid(), kind: oneOf(check.kind, ["status", "time", "contains", "json", "header"] as const, "status"), target: text(check.target), value: text(check.value), enabled: check.enabled !== false })),
     captures: list(source.captures).map(capture => ({ id: text(capture.id) || uid(), name: text(capture.name), path: text(capture.path) })),
@@ -223,6 +235,12 @@ function maskVariables(source: string) {
     } else output += char;
   }
   return { output, masked };
+}
+
+export function parseLooseJson(source: string): unknown {
+  const { output, masked } = maskVariables(source);
+  if (masked.length) throw new Error(`${masked[0]} has no value yet.`);
+  return JSON.parse(output);
 }
 
 export function jsonError(source: string) {
@@ -367,4 +385,66 @@ export function applyCaptures(env: Env, captured: Record<string, string>): Env {
   const vars = env.vars.map(row => (Object.hasOwn(captured, row.key) ? { ...row, value: captured[row.key], enabled: true } : row));
   for (const [name, value] of Object.entries(captured)) if (!vars.some(row => row.key === name)) vars.push(kv(name, value));
   return { ...env, vars };
+}
+
+/* Comparing two responses */
+
+export type DiffLine = { kind: "same" | "add" | "remove"; text: string };
+const DIFF_LIMIT = 4_000_000; // Cells in the comparison table, about 2000 by 2000 changed lines.
+
+// Line diff by longest common subsequence, after trimming the lines both share at
+// the start and end. Returns null when the changed part is too large to compare quickly.
+export function diffLines(before: string, after: string): DiffLine[] | null {
+  const a = before.split("\n"), b = after.split("\n");
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let endA = a.length, endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
+  const midA = a.slice(start, endA), midB = b.slice(start, endB);
+  if (midA.length * midB.length > DIFF_LIMIT) return null;
+
+  const rows = midA.length + 1, cols = midB.length + 1;
+  const table = new Uint32Array(rows * cols);
+  for (let i = midA.length - 1; i >= 0; i--) {
+    for (let j = midB.length - 1; j >= 0; j--) {
+      table[i * cols + j] = midA[i] === midB[j] ? table[(i + 1) * cols + j + 1] + 1 : Math.max(table[(i + 1) * cols + j], table[i * cols + j + 1]);
+    }
+  }
+  const middle: DiffLine[] = [];
+  let i = 0, j = 0;
+  while (i < midA.length && j < midB.length) {
+    if (midA[i] === midB[j]) { middle.push({ kind: "same", text: midA[i] }); i++; j++; }
+    else if (table[(i + 1) * cols + j] >= table[i * cols + j + 1]) middle.push({ kind: "remove", text: midA[i++] });
+    else middle.push({ kind: "add", text: midB[j++] });
+  }
+  while (i < midA.length) middle.push({ kind: "remove", text: midA[i++] });
+  while (j < midB.length) middle.push({ kind: "add", text: midB[j++] });
+  const same = (text: string): DiffLine => ({ kind: "same", text });
+  return [...a.slice(0, start).map(same), ...middle, ...a.slice(endA).map(same)];
+}
+
+export type DiffChunk = { kind: "lines"; lines: DiffLine[] } | { kind: "skipped"; count: number };
+
+// Keeps changed lines with a few lines of context around them, and folds the long
+// unchanged stretches in between.
+export function foldDiff(lines: DiffLine[], context = 3): DiffChunk[] {
+  const keep = lines.map(() => false);
+  lines.forEach((line, index) => {
+    if (line.kind === "same") return;
+    for (let at = Math.max(0, index - context); at <= Math.min(lines.length - 1, index + context); at++) keep[at] = true;
+  });
+  const chunks: DiffChunk[] = [];
+  lines.forEach((line, index) => {
+    const last = chunks.at(-1);
+    if (keep[index]) { if (last?.kind === "lines") last.lines.push(line); else chunks.push({ kind: "lines", lines: [line] }); }
+    else if (last?.kind === "skipped") last.count++;
+    else chunks.push({ kind: "skipped", count: 1 });
+  });
+  return chunks;
+}
+
+// The body as compared: JSON pretty-printed so a change of formatting alone isn't a change.
+export function comparableText(response: LabResponse) {
+  if (response.isJson) return JSON.stringify(response.json, null, 2);
+  return response.text ?? `Binary body, ${formatSize(response.bytes.length)}`;
 }

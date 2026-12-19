@@ -6,9 +6,9 @@ import { looksLikeCurl, parseCurl, parseImport, toExport } from "./convert";
 import { CodeDialog, EnvDialog, TokenDialog } from "./dialogs";
 import { VarInput } from "./fields";
 import { applyCaptures, evaluateChecks, HISTORY_LIMIT, historyEntry, isBlank, loadStore, METHODS, newTab, paramsFromUrl, requestData, resolve, runCaptures, sameRequest, saveStore, uid, urlFromParams, varsOf, type Collection, type Env, type HistoryEntry, type RequestData, type Saved, type Store, type Tab } from "./model";
-import { RequestEditor } from "./request-editor";
+import { RequestEditor, type OAuthStatus } from "./request-editor";
 import { ResponseView, type TabResult } from "./response-view";
-import { execute, prepare } from "./send";
+import { execute, oauthCacheKey, oauthTokenRequest, prepare, readOAuthToken, type OAuthToken, type Outcome } from "./send";
 import { InlineName, Sidebar, type RunResult } from "./sidebar";
 import { findToken, type TokenFinder } from "./token";
 import "./api-lab.css";
@@ -49,12 +49,18 @@ function Lab({ initial }: { initial: Store }) {
   const controllers = useRef<Record<string, AbortController>>({});
   const runCancelled = useRef(false);
   const latestStore = useRef(store);
+  // OAuth access tokens live in memory only, so a reload fetches a fresh one.
+  const oauthTokens = useRef(new Map<string, OAuthToken>());
+  const [oauthState, setOauthState] = useState<{ version: number; busy: string | null; errors: Record<string, string> }>({ version: 0, busy: null, errors: {} });
 
   const tab = store.tabs.find(item => item.id === store.activeTab) ?? store.tabs[0];
   const env = store.envs.find(item => item.id === store.activeEnv) ?? null;
   const vars = useMemo(() => varsOf(env), [env]);
   const varNames = useMemo(() => Object.keys(vars), [vars]);
-  const prepared = useMemo(() => prepare(tab, vars), [tab, vars]);
+  const tabTokenKey = tab.auth.type === "oauth2" ? oauthCacheKey(tab.auth, vars) : "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the version changes whenever a token is stored
+  const tabToken = useMemo(() => validToken(tabTokenKey), [tabTokenKey, oauthState.version]);
+  const prepared = useMemo(() => prepare(tab, vars, tabToken?.token), [tab, vars, tabToken]);
   const savedLocation = useMemo(() => {
     for (const collection of store.collections) {
       const saved = collection.requests.find(request => request.id === tab.savedId);
@@ -173,20 +179,90 @@ function Lab({ initial }: { initial: Store }) {
 
   /* Sending */
 
+  function validToken(key: string) {
+    const cached = key ? oauthTokens.current.get(key) : undefined;
+    // Renewed a little early, so a token doesn't run out on the way to the server.
+    return cached && (cached.expiresAt === null || cached.expiresAt - 30_000 > Date.now()) ? cached : undefined;
+  }
+
+  async function fetchToken(request: RequestData, requestVars: Record<string, string>, signal: AbortSignal): Promise<{ ok: true; token: string } | Exclude<Outcome, { ok: true }>> {
+    const key = oauthCacheKey(request.auth, requestVars);
+    const tokenRequest = { ...oauthTokenRequest(request.auth, requestVars), route: request.route, timeoutMs: request.timeoutMs };
+    const ready = prepare(tokenRequest, requestVars);
+    const fail = (detail: string, hint = "Check the token URL, client ID, secret and scope in Auth.") => {
+      setOauthState(current => ({ ...current, errors: { ...current.errors, [key]: detail } }));
+      return { ok: false as const, failure: { title: "Couldn't get an OAuth access token", detail, hint } };
+    };
+    if (ready.urlError) return fail(ready.urlError.replace("Enter a URL", "Enter a token URL"));
+    setOauthState(current => ({ ...current, busy: key }));
+    try {
+      const outcome = await execute(tokenRequest, ready, signal);
+      if (!outcome.ok) return outcome.cancelled ? outcome : fail(`${outcome.failure.title}. ${outcome.failure.detail}`);
+      const read = readOAuthToken(outcome.response, Date.now());
+      if (!read.ok) return fail(read.message);
+      oauthTokens.current.set(key, { token: read.token, expiresAt: read.expiresAt });
+      setOauthState(current => { const errors = { ...current.errors }; delete errors[key]; return { version: current.version + 1, busy: null, errors }; });
+      return { ok: true, token: read.token };
+    } finally {
+      setOauthState(current => (current.busy === key ? { ...current, busy: null } : current));
+    }
+  }
+
+  // Sends one request, fetching an OAuth token first when it needs one. A cached token the
+  // server turns down with 401 is replaced once, since it may have been revoked early.
+  async function sendRequest(request: RequestData, requestVars: Record<string, string>, signal: AbortSignal): Promise<Outcome> {
+    let token: string | undefined, fromCache = false;
+    if (request.auth.type === "oauth2") {
+      const cached = validToken(oauthCacheKey(request.auth, requestVars));
+      if (cached) { token = cached.token; fromCache = true; }
+      else {
+        const fetched = await fetchToken(request, requestVars, signal);
+        if (!fetched.ok) return fetched;
+        token = fetched.token;
+      }
+    }
+    const ready = prepare(request, requestVars, token);
+    const problem = ready.urlError || ready.bodyError;
+    if (problem) return { ok: false, failure: { title: "This request isn't ready to send", detail: problem } };
+    const outcome = await execute(request, ready, signal);
+    if (fromCache && outcome.ok && outcome.response.status === 401) {
+      const fetched = await fetchToken(request, requestVars, signal);
+      if (fetched.ok) return execute(request, prepare(request, requestVars, fetched.token), signal);
+    }
+    return outcome;
+  }
+
+  async function refreshToken() {
+    const result = await fetchToken(tab, vars, new AbortController().signal);
+    if (result.ok) show("Got a new OAuth access token.");
+  }
+
+  const oauth: OAuthStatus = (() => {
+    const error = oauthState.errors[tabTokenKey];
+    const busy = oauthState.busy === tabTokenKey && !!tabTokenKey;
+    let state = "No token yet. One is fetched when you send, and fetched again when it runs out.";
+    if (busy) state = "Getting a token…";
+    else if (error) state = error;
+    else if (tabToken) state = tabToken.expiresAt === null ? "Using a token the server gave no expiry time for." : `Using a token that runs out ${new Date(tabToken.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. A new one is fetched after that.`;
+    return { token: tabToken?.token, state, busy, refresh: () => void refreshToken() };
+  })();
+
   function finishResponse(tabId: string, request: RequestData, outcome: Awaited<ReturnType<typeof execute>>) {
     delete controllers.current[tabId];
     setSending(current => { const next = { ...current }; delete next[tabId]; return next; });
     if (!outcome.ok && outcome.cancelled) return;
 
+    // The last good response stays as "previous", so the next one can be compared with it.
+    const previousOf = (current: Record<string, TabResult>) => { const last = current[tabId]; return last?.response ? { response: last.response, at: last.at } : last?.previous; };
     if (!outcome.ok) {
-      setResults(current => ({ ...current, [tabId]: { failure: outcome.failure, at: Date.now() } }));
+      setResults(current => ({ ...current, [tabId]: { failure: outcome.failure, at: Date.now(), previous: previousOf(current) } }));
       addHistory(historyEntry(request, null, null));
       return;
     }
     const { response } = outcome;
     const checks = evaluateChecks(request.checks, response, latestVars());
     const captured = runCaptures(request.captures, response);
-    setResults(current => ({ ...current, [tabId]: { response, checks, captured: Object.keys(captured), at: Date.now() } }));
+    setResults(current => ({ ...current, [tabId]: { response, checks, captured: Object.keys(captured), at: Date.now(), previous: previousOf(current) } }));
     addHistory(historyEntry(request, response.status, response.total));
     if (Object.keys(captured).length) storeCaptured(captured);
   }
@@ -208,14 +284,14 @@ function Lab({ initial }: { initial: Store }) {
   async function send(target: Tab = tab) {
     if (controllers.current[target.id]) { controllers.current[target.id].abort(); return; }
     const ready = prepare(target, vars);
-    if (ready.urlError) {
-      setResults(current => ({ ...current, [target.id]: { failure: { title: "This request isn't ready to send", detail: ready.urlError }, at: Date.now() } }));
+    if (ready.urlError || ready.bodyError) {
+      setResults(current => ({ ...current, [target.id]: { failure: { title: "This request isn't ready to send", detail: ready.urlError || ready.bodyError }, at: Date.now(), previous: current[target.id]?.response ? { response: current[target.id].response!, at: current[target.id].at } : current[target.id]?.previous } }));
       return;
     }
     const controller = new AbortController();
     controllers.current[target.id] = controller;
     setSending(current => ({ ...current, [target.id]: Date.now() }));
-    const outcome = await execute(target, ready, controller.signal);
+    const outcome = await sendRequest(target, vars, controller.signal);
     finishResponse(target.id, target, outcome);
   }
 
@@ -233,8 +309,7 @@ function Lab({ initial }: { initial: Store }) {
     for (const request of collection.requests) {
       if (runCancelled.current) break;
       setRunResults(current => ({ ...current, [request.id]: { state: "running", detail: "Running" } }));
-      const ready = prepare(request, runVars);
-      const outcome = ready.urlError ? { ok: false as const, failure: { title: "Not ready", detail: ready.urlError } } : await execute(request, ready, controller.signal);
+      const outcome = await sendRequest(request, { ...runVars }, controller.signal);
       if (!outcome.ok && "cancelled" in outcome && outcome.cancelled) break;
       let result: RunResult;
       if (!outcome.ok) result = { state: "fail", detail: outcome.failure.detail };
@@ -425,7 +500,7 @@ function Lab({ initial }: { initial: Store }) {
           <VarInput ref={urlInput} aria-label="URL" placeholder="Paste a URL or cURL command" className="lab-url" value={tab.url} vars={varNames} onChange={setUrl} onPaste={onUrlPaste} onKeyDown={onUrlKeyDown} />
           <button type="button" className="lab-send" title="Send (Ctrl+Enter)" onClick={() => void send()}>{isSending ? <><Square size={12} /> Cancel</> : <><Send size={13} /> Send</>}</button>
           <button type="button" className="lab-icon" aria-label="Save" title="Save (Ctrl+S)" onClick={saveTab}><Save size={15} />{dirty && <i className="lab-dirty" />}</button>
-          <button type="button" className="lab-icon" aria-label="Copy as code" title="Copy as cURL, JavaScript or Python" onClick={() => setDialog({ kind: "code" })}><Code size={15} /></button>
+          <button type="button" className="lab-icon" aria-label="Copy as code" title="Copy as cURL, JavaScript, Python, HTTPie, Go or PowerShell" onClick={() => setDialog({ kind: "code" })}><Code size={15} /></button>
           <button type="button" className="lab-icon lab-layout-toggle" aria-label={store.layout === "side" ? "Stack response below" : "Put response alongside"} title="Change layout" onClick={() => setStore(current => ({ ...current, layout: current.layout === "side" ? "stacked" : "side" }))}>{store.layout === "side" ? <Rows2 size={15} /> : <Columns2 size={15} />}</button>
         </div>
         {(showResolved || prepared.missing.length > 0) && (
@@ -436,7 +511,7 @@ function Lab({ initial }: { initial: Store }) {
         )}
 
         <div className={`lab-split ${store.layout}`} ref={body} style={{ "--split": `${store.split * 100}%` } as React.CSSProperties}>
-          <RequestEditor tab={tab} prepared={prepared} vars={varNames} collections={store.collections} savedCollectionId={savedLocation?.collection.id} tokens={tokens} update={updateTab} onParamsChange={setParams} onMoveTo={moveSaved} />
+          <RequestEditor tab={tab} oauth={oauth} prepared={prepared} vars={varNames} collections={store.collections} savedCollectionId={savedLocation?.collection.id} tokens={tokens} update={updateTab} onParamsChange={setParams} onMoveTo={moveSaved} />
           <div className="lab-divider" role="separator" aria-label="Resize panels" aria-orientation={store.layout === "side" ? "vertical" : "horizontal"} tabIndex={0} aria-valuenow={Math.round(store.split * 100)}
             onPointerDown={startResize}
             onKeyDown={event => {

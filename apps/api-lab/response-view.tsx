@@ -3,15 +3,49 @@
 import { useEffect, useMemo, useState } from "react";
 import { CircleCheck, CircleX, Copy, Download, LoaderCircle, Square, TriangleAlert } from "lucide-react";
 import { TokenChip } from "./fields";
-import { formatMs, formatSize, headerValue, readPath, statusHint, type CheckResult, type LabResponse, type Panel } from "./model";
+import { comparableText, diffLines, foldDiff, formatMs, formatSize, headerValue, readPath, statusHint, type CheckResult, type LabResponse, type Panel } from "./model";
 import { JsonTree, type TreeActions } from "./json-tree";
 import type { Failure } from "./send";
 import { findToken } from "./token";
 
 const RAW_LIMIT = 1_000_000;
 
-export type TabResult = { response?: LabResponse; failure?: Failure; checks?: CheckResult[]; captured?: string[]; at: number };
-type View = "body" | "headers" | "cookies" | "checks";
+export type TabResult = { response?: LabResponse; failure?: Failure; checks?: CheckResult[]; captured?: string[]; at: number; previous?: { response: LabResponse; at: number } };
+type View = "body" | "headers" | "cookies" | "checks" | "changes";
+
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+function Changes({ response, previous }: { response: LabResponse; previous: { response: LabResponse; at: number } }) {
+  const before = previous.response;
+  const lines = useMemo(() => diffLines(comparableText(before), comparableText(response)), [before, response]);
+  const added = lines?.filter(line => line.kind === "add").length ?? 0, removed = lines?.filter(line => line.kind === "remove").length ?? 0;
+  const chunks = useMemo(() => (lines && (added || removed) ? foldDiff(lines) : []), [lines, added, removed]);
+  const facts = [
+    before.status !== response.status ? `Status ${before.status} → ${response.status}` : "",
+    `Time ${formatMs(before.total)} → ${formatMs(response.total)}`,
+    before.bytes.length !== response.bytes.length ? `Size ${formatSize(before.bytes.length)} → ${formatSize(response.bytes.length)}` : "",
+  ].filter(Boolean);
+  return (
+    <div className="lab-changes">
+      <p className="lab-changes-head">
+        <span>Compared with the response at {new Date(previous.at).toLocaleTimeString()}</span>
+        {facts.map(fact => <small key={fact}>{fact}</small>)}
+      </p>
+      {!lines && <div className="lab-center"><p className="lab-muted">These bodies are too large to compare line by line.</p></div>}
+      {lines && !added && !removed && <div className="lab-center"><p className="lab-muted">The body is the same as last time.</p></div>}
+      {chunks.length > 0 && (
+        <>
+          <p className="lab-changes-count"><b className="add">+{plural(added, "line")}</b> <b className="remove">−{plural(removed, "line")}</b></p>
+          <div className="lab-body-scroll">
+            <pre className="lab-diff">{chunks.map((chunk, index) => (chunk.kind === "skipped"
+              ? <span key={index} className="skip">{`⋯ ${plural(chunk.count, "unchanged line")}\n`}</span>
+              : chunk.lines.map((line, at) => <span key={`${index}-${at}`} className={line.kind}>{`${line.kind === "add" ? "+" : line.kind === "remove" ? "−" : " "} ${line.text}\n`}</span>)))}</pre>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 function parseCookie(line: string) {
   const [pair, ...attributes] = line.split(";");
@@ -173,7 +207,7 @@ export function ResponseView({ result, sendingSince, actions, onCancel, onOpenPa
       {result.captured && result.captured.length > 0 && <p className="lab-hint good">Updated {result.captured.map(name => `{{${name}}}`).join(", ")}</p>}
 
       <div className="lab-tabs-small" role="tablist" aria-label="Response">
-        {(["body", "headers", "cookies", "checks"] as View[]).map(name => (
+        {(["body", "headers", "cookies", "checks", ...(result.previous ? ["changes"] : [])] as View[]).map(name => (
           <button key={name} type="button" role="tab" aria-selected={view === name} className={view === name ? "active" : ""} onClick={() => setView(name)}>
             {name[0].toUpperCase() + name.slice(1)}
             {name === "headers" && <small>{response.headers.length}</small>}
@@ -197,6 +231,7 @@ export function ResponseView({ result, sendingSince, actions, onCancel, onOpenPa
         {view === "cookies" && (cookies.length ? (
           <div className="lab-table-scroll"><table className="lab-table"><tbody>{cookies.map((cookie, index) => <tr key={`${cookie.name}-${index}`}><th>{cookie.name}</th><td>{cookie.value}<small>{cookie.attributes}</small></td></tr>)}</tbody></table></div>
         ) : <div className="lab-center"><p className="lab-muted">{response.via === "browser" ? "Browsers hide cookies from page scripts. Send through the server to see them." : "The server didn't set any cookies."}</p></div>)}
+        {view === "changes" && result.previous && <Changes response={response} previous={result.previous} />}
         {view === "checks" && (checks.length ? (
           <ul className="lab-results">{checks.map(check => <li key={check.id} className={check.pass ? "pass" : "fail"}>{check.pass ? <CircleCheck size={14} /> : <CircleX size={14} />}<span>{check.label}</span><small>{check.actual}</small></li>)}</ul>
         ) : <div className="lab-center"><p className="lab-muted">No checks yet. Hover over a value in the body and choose Check, or add one in the Checks tab above.</p></div>)}

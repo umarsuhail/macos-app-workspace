@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Copy, Plus, Trash2, X } from "lucide-react";
-import { toCurl, toFetch, toPython } from "./convert";
+import { toCurl, toFetch, toGo, toHttpie, toPowerShell, toPython } from "./convert";
 import { KVTable } from "./fields";
 import { JsonTree } from "./json-tree";
 import { kv, uid, type Env } from "./model";
@@ -23,7 +23,7 @@ function Modal({ title, close, children }: { title: string; close: () => void; c
   );
 }
 
-const LANGUAGES = [{ id: "curl", label: "cURL", build: toCurl }, { id: "fetch", label: "JavaScript", build: toFetch }, { id: "python", label: "Python", build: toPython }];
+const LANGUAGES = [{ id: "curl", label: "cURL", build: toCurl }, { id: "fetch", label: "JavaScript", build: toFetch }, { id: "python", label: "Python", build: toPython }, { id: "httpie", label: "HTTPie", build: toHttpie }, { id: "go", label: "Go", build: toGo }, { id: "powershell", label: "PowerShell", build: toPowerShell }];
 
 export function CodeDialog({ prepared, copy, close }: { prepared: Prepared; copy: (text: string, what: string) => void; close: () => void }) {
   const [language, setLanguage] = useState(LANGUAGES[0]);
