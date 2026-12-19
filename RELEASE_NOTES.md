@@ -1,5 +1,17 @@
 # Release notes
 
+## 2026-12-19 — Native Kit: theme builder with contrast checks
+
+The explorer gets a Theme builder page (under Theming in the sidebar, and in the ⌘K search), in the spirit of the shadcn theme editors, with one thing they leave out: it checks every theme for readable contrast and fixes what fails.
+
+- **Start from anywhere:** copy any of the sixteen built-in themes, or type one brand color, choose light or dark, and generate a whole theme: neutrals tinted with the brand's hue, a primary color that's safe for text and buttons, a three-stop gradient around the brand and matching aurora colors.
+- **Every token is editable** with a color picker or a hex value: surfaces, brand, muted, status colors, the gradient (with a live strip) and the aurora background. Name the theme and mark it dark or gradient.
+- **Live preview** on real components (card, progress, every button variant, input, alerts, badges, the gradient and the mesh), themed with the draft whatever theme the explorer itself uses.
+- **Contrast audit:** 14 pairs, from body text to text on the gradient (checked against all three stops) and the focus ring, each with its WCAG 2.2 ratio and level (AAA, AA, large text only, fails). Text needs 4.5:1; the focus ring and primary-as-icon need 3:1. Fix on a row, or Fix all, moves only the color's lightness, just far enough to pass, so the hue stays yours. All sixteen built-in themes pass.
+- **Export:** a ready-to-paste `themes.ts` entry (then `npx native-kit init` regenerates the CSS), the CSS variables on their own, or the theme as JSON to share; pasted JSON loads back in and is checked first.
+- The draft is kept in this browser between visits.
+- 6 new tests cover the contrast maths against WCAG's reference values, the lightness fixes, the audit, generated themes passing their own audit for four brand colors in light and dark, Fix all, and the exports and JSON loading.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
