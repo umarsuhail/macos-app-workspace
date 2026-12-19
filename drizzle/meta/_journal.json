@@ -15,6 +15,13 @@
       "when": 1796631310628,
       "tag": "0001_assistant",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797712845720,
+      "tag": "0002_media_details",
+      "breakpoints": true
     }
   ]
 }

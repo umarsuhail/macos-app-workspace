@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { images, projects } from "@/db/schema";
 import { deleteFiles, moveFile } from "@/lib/server/storage";
-import { HttpError, cleanName, route } from "../../shared";
+import { HttpError, cleanName, cleanTags, route } from "../../shared";
 
 type Params = { id: string };
 
@@ -14,8 +14,21 @@ async function requireImage(id: string, owner: string) {
 
 export const PATCH = route<Params>(async (request, { id }, owner) => {
   const image = await requireImage(id, owner);
-  const body = (await request.json().catch(() => ({}))) as { name?: unknown; projectId?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { name?: unknown; projectId?: unknown; favorite?: unknown; tags?: unknown };
   const db = getDb();
+
+  if (body.favorite !== undefined) {
+    if (typeof body.favorite !== "boolean") throw new HttpError(400, "Favorite must be true or false.");
+    await db.update(images).set({ favorite: body.favorite }).where(eq(images.id, id));
+    return Response.json({ favorite: body.favorite });
+  }
+
+  if (body.tags !== undefined) {
+    if (!Array.isArray(body.tags)) throw new HttpError(400, "Tags must be a list.");
+    const tags = cleanTags(body.tags);
+    await db.update(images).set({ tags: JSON.stringify(tags) }).where(eq(images.id, id));
+    return Response.json({ tags });
+  }
 
   if (body.name !== undefined) {
     const name = cleanName(body.name, "file name");

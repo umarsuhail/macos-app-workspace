@@ -1,5 +1,21 @@
 # Release notes
 
+## 2026-12-19 — Media: favorites, tags, sorting, zoom and ZIP downloads
+
+The Media Library picks up what people use every day in Apple Photos, Google Photos and Eagle.
+
+- **Favorites:** a heart on each thumbnail and in the viewer (or press F there). The toolbar heart shows how many favorites the project has and filters to them. Several selected images can be favorited at once.
+- **Tags:** add tags in the viewer, or to every selected image at once from the toolbar; type several separated by commas. The project's tags appear as chips above the grid with their counts, and a chip filters to that tag. Search now matches tags as well as names.
+- **Sorting:** newest, oldest, name, largest or smallest file. The choice is remembered.
+- **Thumbnail size:** a slider makes the grid denser or larger, and it's remembered too.
+- **Pixel size:** each upload records its width and height from the file's header, without decoding it (JPEG, including photos turned by their EXIF orientation, PNG, GIF, WebP and AVIF). Thumbnails and the viewer show it, with megapixels.
+- **No duplicates:** uploading a file that's already in the project skips it and says so, instead of storing a second copy. Files are compared by their SHA-256.
+- **ZIP downloads:** the selected images (up to 300 at a time) or a whole project download as one ZIP of the original files. The archive is written as a stream, one file at a time, so a big project doesn't fill the server's memory.
+- **Selecting:** shift-click selects a range; once something is selected, clicking a thumbnail adds it instead of opening it. Cmd or Ctrl+A selects everything shown, Esc clears the selection, and Delete asks to delete it.
+- **Viewer:** zoom with the scroll wheel, double-click, the buttons or + and −, and drag to move around a zoomed image; 0 fits it again. A slideshow (Space) moves on every 4 seconds and stops at the end.
+- The database gets five new columns on `images` (width, height, favorite, tags, hash) in migration `0002_media_details`. Images uploaded before it have no pixel size or hash until they're uploaded again.
+- 12 new tests cover reading image sizes, tag cleaning, the ZIP writer (checked by Python's zipfile), the upload, favorite, tag, sort and archive routes against a temporary database, and the gallery helpers.
+
 ## 2026-12-19 — Workspace packages
 
 The repo is now an npm workspace, the first step toward giving native-kit and the Dotmotion engine packages of their own. Nothing changes for the desktop or any app.
