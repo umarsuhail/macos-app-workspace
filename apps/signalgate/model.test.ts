@@ -77,3 +77,33 @@ test("pointAt walks along a polyline by share of its width", () => {
   assert.deepEqual(pointAt(pts, 2), { x: 20, y: 0 });
   assert.deepEqual(pointAt([], 0.5), { x: 0, y: 0 });
 });
+
+test("errorBudget compares failures with what the target allows", async () => {
+  const { errorBudget } = await import("./model");
+  const ok = errorBudget(99.6, 99);
+  assert.equal(Math.round(ok.burn * 100) / 100, 0.4);
+  assert.equal(Math.round(ok.left * 100), 60);
+  const over = errorBudget(96.8, 99);
+  assert.equal(Math.round(over.burn * 10) / 10, 3.2);
+  assert.equal(over.left, 0);
+  assert.equal(errorBudget(100, 99.9).left, 1);
+});
+
+test("alertsFor raises the slow and failing services, low signals and slow endpoints, worst first", async () => {
+  const { alertsFor, SERVICES, HEALTH, OVERVIEW } = await import("./model");
+  const alerts = alertsFor(SERVICES, HEALTH, OVERVIEW.endpoints);
+  assert.deepEqual(alerts.map(a => a.id), ["success-sellers", "success-porting", "latency-sellers", "signal-Quota", "endpoints-slow"]);
+  assert.equal(alerts[0].severity, "critical");
+  assert.match(alerts[0].title, /Seller onboarding/);
+  assert.match(alerts[2].detail, /268 ms/);
+  assert.equal(alertsFor([], [], { value: 20, of: 20 }).length, 0);
+});
+
+test("searchDashboard finds services, endpoints and signals by any word", async () => {
+  const { searchDashboard } = await import("./model");
+  assert.deepEqual(searchDashboard("esim").map(h => h.label), ["eSIM activation", "/esim/activate"]);
+  assert.deepEqual(searchDashboard("latency").map(h => h.kind), ["Signal"]);
+  assert.equal(searchDashboard("porting")[0].target, "sg-service-porting");
+  assert.deepEqual(searchDashboard("   "), []);
+  assert.deepEqual(searchDashboard("zzz"), []);
+});

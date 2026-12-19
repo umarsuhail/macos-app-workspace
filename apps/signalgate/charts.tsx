@@ -11,7 +11,7 @@ import { SegmentedControl } from "../native-kit/kit/segmented-control";
 import { Sparkline } from "../native-kit/kit/stat";
 import { cn } from "../native-kit/kit/utils";
 import {
-  barHeights, ENDPOINTS, HEALTH, HEAT, heatLevel, linePath, MIX, PLAN, pointAt, radarPoints, rankBy, SERVICES, THROUGHPUT, TRAFFIC,
+  barHeights, ENDPOINTS, errorBudget, HEALTH, HEAT, heatLevel, linePath, MIX, PLAN, pointAt, radarPoints, rankBy, SERVICES, THROUGHPUT, TRAFFIC,
 } from "./model";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -32,9 +32,10 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /** A card that rises into place the first time it scrolls into view. */
-export function Reveal({ i = 0, className, children, label }: { i?: number; className?: string; children: ReactNode; label?: string }) {
+export function Reveal({ i = 0, className, children, label, id }: { i?: number; className?: string; children: ReactNode; label?: string; id?: string }) {
   return (
     <m.section
+      id={id}
       aria-label={label}
       className={cn("min-w-0", className)}
       initial={{ opacity: 0, y: 22, scale: 0.97 }}
@@ -179,7 +180,7 @@ export function HealthRadar({ i }: { i: number }) {
   const score = Math.round((HEALTH.reduce((a, w) => a + w.value, 0) / HEALTH.length) * 100);
 
   return (
-    <Reveal i={i} label="API health" className="sg-c-radar">
+    <Reveal i={i} label="API health" className="sg-c-radar" id="sg-health">
       <Head title="API health" sub="Six signals against their targets">
         <Badge variant="soft" size="sm"><ShieldCheck className="size-3" /> <NumberTicker value={score} suffix="% on target" /></Badge>
       </Head>
@@ -261,7 +262,7 @@ export function EndpointRank({ i }: { i: number }) {
   const still = useReducedMotion();
   const rows = rankBy(ENDPOINTS, e => e.kcpm);
   return (
-    <Reveal i={i} label="Busiest endpoints" className="sg-c-rank">
+    <Reveal i={i} label="Busiest endpoints" className="sg-c-rank" id="sg-endpoints">
       <Head title="Busiest endpoints" sub="Thousand calls a minute" />
       <ol ref={ref} className="mt-auto grid gap-3">
         {rows.map(({ item, width }, k) => (
@@ -468,7 +469,7 @@ export function ServiceCards({ i }: { i: number }) {
         const Icon = ICONS[sv.id] ?? CreditCard;
         const slow = sv.status !== "Healthy";
         return (
-          <Reveal key={sv.id} i={i + k} label={sv.name}>
+          <Reveal key={sv.id} i={i + k} label={sv.name} id={`sg-service-${sv.id}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary"><Icon className="size-[18px]" /></span>
               <Badge
@@ -489,5 +490,53 @@ export function ServiceCards({ i }: { i: number }) {
         );
       })}
     </div>
+  );
+}
+
+/* ---------- Error budgets: how much failure each service has left against its target ---------- */
+
+const TARGETS = ["99", "99.5", "99.9"];
+
+export function ErrorBudgets({ i }: { i: number }) {
+  const [target, setTarget] = useState("99");
+  const goal = Number(target);
+  const rows = SERVICES.map(sv => ({ sv, budget: errorBudget(sv.success, goal) }));
+  const spent = rows.filter(r => r.budget.left === 0).length;
+  return (
+    <Reveal i={i} label="Error budgets" className="sg-c-slo" id="sg-slo">
+      <Head
+        title="Error budgets"
+        sub={spent ? `${spent} of ${rows.length} services have spent their budget at ${target}%` : `Every service is within its ${target}% target`}
+      >
+        <SegmentedControl
+          variant="glass" size="sm" value={target} onValueChange={setTarget} aria-label="Success target"
+          options={TARGETS.map(t => ({ value: t, label: `${t}%` }))}
+        />
+      </Head>
+      <ul className="grid gap-3 @2xl:grid-cols-2">
+        {rows.map(({ sv, budget }) => {
+          const tone = budget.left === 0 ? "var(--destructive, #f87171)" : budget.left < 0.25 ? "var(--sg-amber)" : "var(--primary)";
+          return (
+            <li key={sv.id} className="grid gap-1.5">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate font-medium">{sv.name}</span>
+                <span className="shrink-0 text-[12px] text-muted-foreground">
+                  {budget.left === 0 ? "Budget spent" : `${Math.round(budget.left * 100)}% left`}
+                </span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-white/10" role="meter" aria-label={`${sv.name} error budget left`}
+                aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(budget.left * 100)}
+              >
+                <div className="sg-budget h-full rounded-full" style={{ width: `${budget.left * 100}%`, background: tone }} />
+              </div>
+              <div className="text-[12px] text-muted-foreground">
+                {sv.success}% ok · failing at {budget.burn.toFixed(1)}× the allowed rate
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Reveal>
   );
 }

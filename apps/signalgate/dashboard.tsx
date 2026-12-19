@@ -1,21 +1,22 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, domAnimation, m, MotionConfig, useInView, useReducedMotion } from "motion/react";
 import {
-  Activity, ArrowUpRight, Bell, Boxes, Check, ChartColumn, EllipsisVertical, Gauge, Handshake, KeyRound,
-  LayoutGrid, MessageSquare, PhoneCall, RotateCcw, Search, Timer,
+  Activity, ArrowUpRight, Bell, Boxes, Check, ChartColumn, CircleAlert, EllipsisVertical, Gauge, Handshake, KeyRound,
+  LayoutGrid, MessageSquare, PhoneCall, RotateCcw, Search, Timer, TriangleAlert,
 } from "lucide-react";
 import { Aurora } from "../native-kit/kit/aurora";
 import { Avatar } from "../native-kit/kit/avatar";
 import { Badge } from "../native-kit/kit/badge";
 import { Button } from "../native-kit/kit/button";
 import { Input } from "../native-kit/kit/input";
+import { Popover, PopoverContent, PopoverTrigger } from "../native-kit/kit/popover";
 import { NumberTicker } from "../native-kit/kit/number-ticker";
 import { Sparkline } from "../native-kit/kit/stat";
 import { cn } from "../native-kit/kit/utils";
-import { gaugeArc, INCOMING, MESSAGES, OVERVIEW, TASK } from "./model";
+import { alertsFor, gaugeArc, HEALTH, INCOMING, MESSAGES, OVERVIEW, searchDashboard, SERVICES, TASK, type SearchHit } from "./model";
 import {
-  CallsChart, EndpointRank, HealthRadar, MixRings, PlanBars, Reveal, ServiceCards, TrafficHeat, TrafficToday,
+  CallsChart, EndpointRank, ErrorBudgets, HealthRadar, MixRings, PlanBars, Reveal, ServiceCards, TrafficHeat, TrafficToday,
 } from "./charts";
 
 /** True a frame after mount, so CSS transitions run from their empty state. */
@@ -52,6 +53,143 @@ function Mark() {
   );
 }
 
+/** Scrolls a card into view and flashes it, for search results and alerts. */
+function showCard(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  el.classList.remove("sg-flash");
+  void el.offsetWidth;
+  el.classList.add("sg-flash");
+}
+
+function SearchBox() {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const hits = useMemo(() => searchDashboard(query), [query]);
+  const index = Math.min(active, Math.max(0, hits.length - 1));
+
+  // "/" puts the cursor in the search, as in most dashboards, unless you're typing somewhere.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey) return;
+      const owner = root.current?.closest(".window");
+      if (owner && !owner.classList.contains("window-focused")) return;
+      if ((event.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  function choose(hit: SearchHit) {
+    showCard(hit.target);
+    setOpen(false);
+    setQuery("");
+    input.current?.blur();
+  }
+
+  return (
+    <div ref={root} className="relative" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
+      <Input
+        ref={input}
+        id="sg-search"
+        variant="glass"
+        className="rounded-full"
+        containerClassName="rounded-full"
+        placeholder="Search services, endpoints, signals…  /"
+        aria-label="Search"
+        role="combobox"
+        aria-expanded={open && !!query.trim()}
+        aria-controls="sg-search-results"
+        aria-activedescendant={open && hits.length ? `sg-hit-${index}` : undefined}
+        startIcon={<Search className="size-4" />}
+        value={query}
+        onChange={e => { setQuery(e.target.value); setActive(0); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={e => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setActive(Math.min(index + 1, hits.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setActive(Math.max(index - 1, 0)); }
+          else if (e.key === "Enter" && hits[index]) { e.preventDefault(); choose(hits[index]); }
+          else if (e.key === "Escape") { setQuery(""); setOpen(false); }
+        }}
+      />
+      {open && query.trim() ? (
+        <ul id="sg-search-results" role="listbox" aria-label="Search results" className="material-glass surface absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-auto rounded-2xl border p-1.5 shadow-xl">
+          {hits.length ? hits.map((hit, k) => (
+            <li
+              key={hit.kind + hit.label}
+              id={`sg-hit-${k}`}
+              role="option"
+              aria-selected={k === index}
+              tabIndex={-1}
+              onMouseEnter={() => setActive(k)}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => choose(hit)}
+              className={cn("flex cursor-default items-center gap-3 rounded-xl px-3 py-2", k === index && "bg-white/[0.07]")}
+            >
+              <span className="w-16 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">{hit.kind}</span>
+              <span className="min-w-0 flex-1">
+                <span className={cn("block truncate text-sm", hit.kind === "Endpoint" && "font-mono text-[13px]")}>{hit.label}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{hit.detail}</span>
+              </span>
+            </li>
+          )) : <li className="px-3 py-2 text-sm text-muted-foreground">Nothing matches &ldquo;{query.trim()}&rdquo;.</li>}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function Alerts() {
+  const alerts = useMemo(() => alertsFor(SERVICES, HEALTH, OVERVIEW.endpoints), []);
+  const [seen, setSeen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const unread = seen ? 0 : alerts.length;
+  return (
+    <Popover open={open} onOpenChange={next => { setOpen(next); if (next) setSeen(true); }}>
+      <PopoverTrigger
+        aria-label={unread ? `Alerts, ${unread} new` : `Alerts, ${alerts.length}`}
+        className="material-glass surface relative grid size-10 place-items-center rounded-full border"
+      >
+        <Bell className="size-4" />
+        {unread ? <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{unread}</span> : null}
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="end" className="w-[min(22rem,calc(100vw-2rem))] p-2">
+        <div className="flex items-center justify-between px-2 py-1">
+          <span className="text-sm font-semibold">Alerts</span>
+          <span className="text-[12px] text-muted-foreground">Against the platform&apos;s targets</span>
+        </div>
+        {alerts.length ? (
+          <ul className="grid">
+            {alerts.map(a => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  onClick={() => { setOpen(false); showCard(a.target); }}
+                  className="flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/[0.06]"
+                >
+                  {a.severity === "critical"
+                    ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-[#f87171]" aria-label="Critical" />
+                    : <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[var(--sg-amber)]" aria-label="Warning" />}
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{a.title}</span>
+                    <span className="block text-[12px] text-muted-foreground">{a.detail}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="px-2 py-3 text-sm text-muted-foreground">Everything is within target.</p>}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function TopBar() {
   return (
     <header className="sg-top sg-in flex flex-wrap items-center gap-3">
@@ -63,21 +201,10 @@ function TopBar() {
         </div>
       </div>
       <div className="order-3 w-full @2xl:order-none @2xl:ml-4 @2xl:w-auto @2xl:max-w-sm @2xl:flex-1">
-        <Input
-          id="sg-search"
-          variant="glass"
-          className="rounded-full"
-          containerClassName="rounded-full"
-          placeholder="Search services, endpoints, partners…"
-          aria-label="Search"
-          startIcon={<Search className="size-4" />}
-        />
+        <SearchBox />
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <Button variant="glass" size="icon" pill aria-label="Alerts, 2 new" className="relative">
-          <Bell className="size-4" />
-          <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary ring-2 ring-background" />
-        </Button>
+        <Alerts />
         <div className="material-glass surface flex items-center gap-2.5 rounded-full border py-1 pl-1 pr-4">
           <Avatar fallback="Noor Aziz" size={34} ring="gradient" />
           <div className="leading-tight">
@@ -142,7 +269,7 @@ function SemiGauge({ value, ready }: { value: number; ready: boolean }) {
 function Overview({ ready }: { ready: boolean }) {
   const { calls, endpoints, latency, success } = OVERVIEW;
   return (
-    <Reveal i={1} label="Platform overview">
+    <Reveal i={1} label="Platform overview" id="sg-overview">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Platform overview</h2>
@@ -333,6 +460,7 @@ export function Dashboard() {
               <TrafficToday i={8} />
               <MixRings i={9} />
               <PlanBars i={10} />
+              <ErrorBudgets i={11} />
             </main>
             <aside className="sg-side" aria-label="Platform status">
               <Overview ready={ready} />
