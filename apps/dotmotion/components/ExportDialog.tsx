@@ -4,7 +4,8 @@ import { bake, keyframeCount } from "../lib/bake";
 import { bytes, componentName, prettyBytes, toHtml, toReact, toReactNative, toSvg } from "../lib/export/code";
 import { lottieUsage, toLottie } from "../lib/export/lottie";
 import { toTsParticlesOptions, tsParticlesComponent } from "../lib/export/particles";
-import { download, exportGif, exportVideo, videoSupport } from "../lib/export/raster";
+import { clock } from "../lib/clock";
+import { download, exportGif, exportPng, exportSpriteSheet, exportVideo, videoSupport } from "../lib/export/raster";
 import { liveConfig, toLiveNative, toLiveReact } from "../lib/export/live";
 import { slug } from "../lib/export/tree";
 import type { Interaction } from "../lib/sim/live/core";
@@ -18,7 +19,7 @@ const TsParticlesPreview = lazy(() => import("./TsParticlesPreview"));
 
 type SimLayer = Extract<Layer, { type: "sim" }>;
 
-type Format = "live" | "react" | "native" | "svg" | "lottie" | "html" | "gif" | "video" | "particles";
+type Format = "live" | "react" | "native" | "svg" | "lottie" | "html" | "gif" | "video" | "png" | "particles";
 
 const FORMATS: { id: Format; label: string; sub: string }[] = [
   { id: "live", label: "Live component", sub: "Next.js · React Native" },
@@ -29,6 +30,7 @@ const FORMATS: { id: Format; label: string; sub: string }[] = [
   { id: "html", label: "HTML", sub: "standalone page" },
   { id: "gif", label: "GIF", sub: "image" },
   { id: "video", label: "Video", sub: "mp4 / webm" },
+  { id: "png", label: "PNG", sub: "frame · sprite sheet" },
   { id: "particles", label: "Interactive", sub: "tsParticles" },
 ];
 
@@ -344,6 +346,8 @@ function FormatPanel({
       return <GifPanel scene={scene} file={file} Header={Header} />;
     case "video":
       return <VideoPanel scene={scene} file={file} Header={Header} />;
+    case "png":
+      return <PngPanel scene={scene} file={file} Header={Header} />;
     case "particles":
       return <ParticlesPanel scene={scene} layers={particleLayers} Header={Header} />;
     case "live":
@@ -405,6 +409,69 @@ function GifPanel({ scene, file, Header }: { scene: Scene; file: string; Header:
           <PreviewBox scene={scene} label="Your GIF">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={result.url} alt={`${scene.name} GIF`} className="absolute inset-0 h-full w-full" />
+          </PreviewBox>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function PngPanel({ scene, file, Header }: { scene: Scene; file: string; Header: HeaderT }) {
+  const [mode, setMode] = useState<"frame" | "sheet">("frame");
+  const [scale, setScale] = useState("1");
+  const [fps, setFps] = useState("24");
+  const [busy, setBusy] = useState(0);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<{ url: string; blob: Blob; atlas?: object; label: string; width: number; height: number } | null>(null);
+  useEffect(() => () => void (result && URL.revokeObjectURL(result.url)), [result]);
+  const frames = Math.max(1, Math.round(scene.duration * Number(fps)));
+  const name = mode === "frame" ? `${file}-frame.png` : `${file}-sheet.png`;
+
+  async function render() {
+    setError("");
+    setBusy(0.01);
+    try {
+      if (mode === "frame") {
+        const blob = await exportPng(scene, { scale: Number(scale), phase: clock.phase });
+        setResult({ blob, url: URL.createObjectURL(blob), label: `Frame at ${(clock.phase * scene.duration).toFixed(2)}s`, width: scene.width, height: scene.height });
+      } else {
+        const sheet = await exportSpriteSheet(scene, { scale: Number(scale), fps: Number(fps), maxWidth: 4096, image: name }, (d, t) => setBusy(Math.max(0.01, d / t)));
+        setResult({ blob: sheet.blob, url: URL.createObjectURL(sheet.blob), atlas: sheet.atlas, label: `${sheet.frames} frames in ${sheet.cols} × ${sheet.rows}, ${sheet.width}×${sheet.height}`, width: Math.max(420, sheet.width), height: Math.max(420, sheet.width) * sheet.height / sheet.width });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Rendering failed.");
+    }
+    setBusy(0);
+  }
+
+  return (
+    <>
+      <Header title="PNG" desc="A still of the frame under the playhead, or every frame of the loop in one sprite sheet with a JSON atlas that Phaser, PixiJS and TexturePacker read. Transparent scenes stay transparent." />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid content-start gap-4">
+          <Segmented label="Export" value={mode} options={[{ value: "frame", label: "Current frame" }, { value: "sheet", label: "Sprite sheet" }]} onChange={(v) => { setMode(v); setResult(null); }} />
+          <Segmented label="Size" value={scale} options={[{ value: "0.5", label: "½×" }, { value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }]} onChange={setScale} />
+          {mode === "sheet" && <Segmented label="Frame rate" value={fps} options={["12", "24", "30", "60"].map((v) => ({ value: v, label: `${v} fps` }))} onChange={setFps} />}
+          <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
+            {Math.round(scene.width * Number(scale))}×{Math.round(scene.height * Number(scale))}{mode === "sheet" ? ` · ${frames} frames, rows up to 4096 px wide` : " · pause and scrub to pick the frame"}
+          </p>
+          {error ? <p className="text-sm text-accent" role="alert">{error}</p> : null}
+          {busy ? (
+            <Progress value={busy} label={mode === "sheet" ? "Rendering frames…" : "Rendering…"} />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void render()} className="cursor-pointer rounded-full bg-accent px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-white">
+                {result ? "Render again" : mode === "frame" ? "Render frame" : "Render sprite sheet"}
+              </button>
+              {result ? <DownloadBtn label={`${name} · ${prettyBytes(result.blob.size)}`} onClick={() => download(result.blob, name)} /> : null}
+              {result?.atlas ? <DownloadBtn label={`${file}-sheet.json`} onClick={() => download(JSON.stringify(result.atlas, null, 2), `${file}-sheet.json`, "application/json")} /> : null}
+            </div>
+          )}
+        </div>
+        {result ? (
+          <PreviewBox scene={{ ...scene, width: result.width, height: result.height }} label={result.label}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={result.url} alt={`${scene.name} ${mode === "frame" ? "frame" : "sprite sheet"}`} className="absolute inset-0 h-full w-full object-contain" />
           </PreviewBox>
         ) : null}
       </div>
