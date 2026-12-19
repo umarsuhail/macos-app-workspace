@@ -1,3 +1,6 @@
+import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { images, projects } from "@/db/schema";
 import { HttpError, apiRoute } from "@/lib/server/api";
 
 export { HttpError, isUniqueViolation } from "@/lib/server/api";
@@ -26,3 +29,49 @@ const IMAGE_TYPES: { type: string; extension: string; matches: (bytes: Uint8Arra
 ];
 const ascii = (bytes: Uint8Array, start: number, end: number) => String.fromCharCode(...bytes.subarray(start, end));
 export const detectImage = (bytes: Uint8Array) => IMAGE_TYPES.find(type => type.matches(bytes));
+
+const MAX_TAGS = 20;
+const MAX_TAG_LENGTH = 40;
+
+// Tags keep the case they were typed in; a second spelling of the same tag is dropped.
+export function cleanTags(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const tag = item.replace(/[\p{Cc}"\\]/gu, " ").replace(/\s+/g, " ").trim().slice(0, MAX_TAG_LENGTH).trim();
+    if (!tag || seen.has(tag.toLowerCase())) continue;
+    seen.add(tag.toLowerCase());
+    out.push(tag);
+    if (out.length === MAX_TAGS) break;
+  }
+  return out;
+}
+
+export const parseTags = (value: string | null | undefined): string[] => {
+  try {
+    const parsed = JSON.parse(value ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+// What the browser sees of an image: everything but its storage key, hash and owner.
+export const publicFields = {
+  id: images.id, projectId: images.projectId, name: images.name, contentType: images.contentType, size: images.size,
+  createdAt: images.createdAt, width: images.width, height: images.height, favorite: images.favorite, tags: images.tags,
+};
+export const toPublic = <T extends { tags: string }>(row: T) => {
+  const { tags, ...rest } = row;
+  const out = { ...rest, tags: parseTags(tags) } as Omit<T, "tags"> & { tags: string[] };
+  for (const hidden of ["key", "hash", "ownerId"]) delete (out as Record<string, unknown>)[hidden];
+  return out;
+};
+
+export async function requireProject(id: string, owner: string) {
+  const [project] = await getDb().select({ id: projects.id, name: projects.name }).from(projects).where(and(eq(projects.id, id), eq(projects.ownerId, owner)));
+  if (!project) throw new HttpError(404, "That project doesn't exist.");
+  return project;
+}

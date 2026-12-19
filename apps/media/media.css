@@ -113,7 +113,7 @@
 .media-viewer header input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; }
 .media-viewer header input:hover, .media-viewer header input:focus { border-color: var(--line); background: var(--media-field); outline: 0; }
 .media-viewer-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; overflow: hidden; }
-.media-viewer-stage img { flex: 1; width: 0; height: 100%; object-fit: contain; }
+.media-viewer-stage > img { flex: 1; width: 0; height: 100%; object-fit: contain; }
 .media-nav { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--ink) !important; background: var(--media-field) !important; }
 .media-nav:hover:not(:disabled) { background: var(--media-hover) !important; }
 .media-viewer footer { display: flex; flex-wrap: wrap; gap: 3px 14px; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
@@ -129,3 +129,31 @@
   .media-shell { flex-direction: column; }
   .media-sidebar { width: auto; max-height: 34%; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+/* Favorites, tags, sorting and zoom */
+.media-toolbar select { width: 128px; }
+.media-size { width: 80px !important; height: auto !important; padding: 0 !important; border: 0 !important; background: none !important; accent-color: var(--violet); }
+.media .media-button.media-on, .media-fav-on { color: #ef6b8a !important; }
+.media-fav { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, .5) !important; color: #fff !important; opacity: 0; transition: opacity .12s; }
+.media-tile:hover .media-fav, .media-fav.on, .media-fav:focus-visible { opacity: 1; }
+.media-fav.on { color: #ef6b8a !important; }
+.media-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.media-tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid var(--line) !important; border-radius: 12px; background: var(--media-field) !important; font-size: 11.5px; white-space: nowrap; }
+.media-tag small { color: var(--muted); font-size: 10.5px; }
+.media-tag.active { border-color: transparent !important; background: var(--violet) !important; color: var(--on-ink) !important; }
+.media-tag.active small { color: inherit; opacity: .8; }
+.media-tag button { display: grid; place-items: center; color: var(--muted) !important; }
+.media-bulk-tag { position: relative; display: flex; align-items: center; width: 130px; color: var(--muted); }
+.media-bulk-tag svg { position: absolute; left: 8px; pointer-events: none; }
+.media-bulk-tag input { padding-left: 26px !important; }
+.media-zoom-level { min-width: 44px; height: 26px; border-radius: 6px; color: var(--muted) !important; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.media-zoom-level:hover { background: var(--media-hover) !important; color: var(--ink) !important; }
+.media-viewer-canvas { flex: 1; align-self: stretch; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+.media-viewer-canvas.zoomed { cursor: grab; }
+.media-viewer-canvas.zoomed:active { cursor: grabbing; }
+.media-viewer-canvas img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; transition: transform .08s ease-out; user-select: none; }
+.media-viewer-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.media-viewer-tags form { flex: 1; min-width: 140px; }
+.media-viewer-tags input { height: 26px !important; border-color: transparent !important; background: transparent !important; }
+.media-viewer-tags input:focus { border-color: var(--line) !important; background: var(--media-field) !important; }
+@media (prefers-reduced-motion: reduce) { .media-viewer-canvas img { transition: none; } }

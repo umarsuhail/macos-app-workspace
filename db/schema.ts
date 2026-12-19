@@ -20,7 +20,18 @@ export const images = sqliteTable("images", {
   contentType: text("content_type").notNull(),
   size: integer("size").notNull(),
   createdAt: integer("created_at").notNull(),
-}, table => [index("images_project_created").on(table.projectId, table.createdAt)]);
+  // Pixel size read from the file's header; null for images uploaded before it was recorded.
+  width: integer("width"),
+  height: integer("height"),
+  favorite: integer("favorite", { mode: "boolean" }).notNull().default(false),
+  // A JSON array of tag strings.
+  tags: text("tags").notNull().default("[]"),
+  // SHA-256 of the file, so the same image isn't stored twice in one project.
+  hash: text("hash"),
+}, table => [
+  index("images_project_created").on(table.projectId, table.createdAt),
+  index("images_project_hash").on(table.projectId, table.hash),
+]);
 
 // Assistant: one conversation can move between providers, so messages are stored in a
 // provider-neutral shape and each one records which provider and model wrote it.
